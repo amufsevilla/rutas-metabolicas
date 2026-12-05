@@ -1,6 +1,8 @@
 // Arranque del mapa interactivo: carga de datos, vista SVG, menu, busqueda y paneles.
 import { cargarModelo, nombreFamilia, normaliza } from "./mapa-modelo.js";
 import { crearVista } from "./mapa-vista.js";
+import { construirCadenas } from "./cadenas-datos.js";
+import { crearCapaCadenas } from "./cadenas-capa.js";
 import { ESCENA_MITOCONDRIA, MIGAS } from "./mapa-escenas.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -39,8 +41,34 @@ async function iniciar() {
     return;
   }
 
+  // Cadenas de las 132 rutas (datos de la pagina; quimica y manifiesto solo para las imagenes)
+  const leerJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const [quimica, manifiesto] = await Promise.all([leerJson("assets/quimica.json"), leerJson("assets/extra/manifest.json")]);
+  // Reservas del nivel 2: complejos, rotulos y gradiente de H+ de la escena mitocondrial (las cadenas no los pisan)
+  const reservas2 = [
+    ...ESCENA_MITOCONDRIA.nodos.filter((n) => n.tipo === "estructura").map((n) => {
+      const w = n.w ?? 130, h = n.h ?? 56;
+      return { x0: n.x - w / 2 - 8, x1: n.x + w / 2 + 8, y0: n.y - h / 2 - 8, y1: n.y + h / 2 + 8 };
+    }),
+    ...(ESCENA_MITOCONDRIA.zonas || []).map((z) => ({ x0: z.anclaje === "end" ? z.x - 170 : z.x - 6, x1: z.anclaje === "end" ? z.x + 6 : z.x + 170, y0: z.y - 16, y1: z.y + 6 })),
+    ...(ESCENA_MITOCONDRIA.protones || []).map((p) => ({ x0: p.x - 6, x1: p.x + 60, y0: Math.min(p.y1, p.y2) - 6, y1: Math.max(p.y1, p.y2) + 6 })),
+  ];
+  const cad = construirCadenas({ rutas: modelo.rutas, relaciones: modelo.relaciones, colorFamilia: modelo.colorDe, reservas2 });
+  let vista = null;
+  const capa = crearCapaCadenas({
+    cad, overlay: $("#capa-mol"), quimica, manifiesto,
+    alSeleccionar: (id) => vista.seleccionar(id),
+  });
+
   let fichaId = null;   // ruta mostrada en la ficha aunque no este en el mapa
-  const vista = crearVista({ svg: $("#lienzo"), modelo, alCambiar: (r) => actualizar(r), alFueraMapa: (id) => llevarA(id) });
+  vista = crearVista({ svg: $("#lienzo"), modelo, alCambiar: (r) => actualizar(r), alFueraMapa: (id) => llevarA(id), cadenas: capa });
+  // Doble clic (o doble toque) en una cadena: vuelo a su nivel 3
+  $("#lienzo").addEventListener("dblclick", (e) => {
+    const g = e.target.closest?.("g.cad");
+    if (!g) return;
+    const t = capa.objetivo(g.dataset.id);
+    if (t) vista.volarA(t.cx, t.cy, t.k);
+  });
   const svgEl = $("#lienzo");
   const esPantallaMovil = () => window.matchMedia("(max-width: 700px)").matches;
 
@@ -84,16 +112,21 @@ async function iniciar() {
   }
 
   // ----- Navegacion entre rutas -----
+  // Toda ruta esta en el mapa (su cadena); en el nivel 2 solo las mitocondriales.
   function enEscena(id) {
-    return vista.nodoIds().includes(id);
+    return cad.pos1.has(id);
   }
 
   function llevarA(id) {
     const r = modelo.porId.get(id);
     if (!r) return;
     if (vista.escenaId !== "celula") vista.irA("celula");
-    if (enEscena(id)) {
+    const t = capa.objetivo(id);
+    if (t) {
       fichaId = null;
+      const res0 = vista.resumen();
+      if (res0.familiasOff.includes(r.familia)) vista.setFamilia(r.familia, true);
+      vista.volarA(t.cx, t.cy, t.k);
       vista.seleccionar(id);
       return;
     }
@@ -463,6 +496,8 @@ async function iniciar() {
   if (!leerVisto()) {
     pista.hidden = false;
     svgEl.addEventListener("pointerdown", cerrarPista, { once: true });
+    // Se retira sola a los 8 s (no tapa la celula mas tiempo del necesario); no se marca como vista
+    setTimeout(() => { if (!pista.hidden) pista.hidden = true; }, 8000);
   }
   $("#pista-cerrar").addEventListener("click", cerrarPista);
 
@@ -478,7 +513,7 @@ async function iniciar() {
   activarPestana("ficha");
   vista.irA("celula");
   window.addEventListener("resize", () => actualizar(vista.resumen()));
-  window.__mapa = { vista, modelo, llevarA };
+  window.__mapa = { vista, modelo, llevarA, chains: capa, cadenas: cad };
   svgEl.setAttribute("data-listo", "1");
 }
 

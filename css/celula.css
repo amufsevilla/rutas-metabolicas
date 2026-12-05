@@ -184,15 +184,26 @@ a { color: var(--acento); }
 
 /* Aviso de primera visita: solo hasta el primer toque en el mapa (o su boton) */
 .pista-primera {
-  position: absolute; right: 8px; bottom: 8px; z-index: 6; margin: 0; max-width: min(240px, calc(100% - 110px));
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 6; margin: 0; max-width: min(300px, calc(100% - 24px));
   display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 16px;
   background: var(--panel); border: 1px solid var(--acento); box-shadow: var(--sombra); font-size: 14px;
 }
 .pista-primera[hidden] { display: none; }
 .pista-primera button { min-width: 36px; min-height: 36px; border: 0; background: transparent; color: var(--texto); font-size: 20px; line-height: 1; }
 
-/* Minimapa opcional (solo movil): boton de activacion; apagado por defecto */
+/* Minimapa: en pantallas bajas (< 1100 px de alto) va plegado y se enciende con su boton, en la esquina
+   inferior izquierda, sin tapar la celula; en pantallas altas se ve siempre. */
 .btn-mini { display: none; }
+@media (max-height: 1099px) and (min-width: 700px) {
+  .minimapa { display: none; }
+  .btn-mini {
+    display: block; position: absolute; left: 12px; bottom: 12px; z-index: 5; min-height: 32px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--linea); background: var(--panel); color: var(--texto); font-size: 13px;
+    box-shadow: var(--sombra);
+  }
+  .btn-mini[aria-pressed="true"] { background: var(--acento); color: var(--txt-sel); border-color: var(--acento); }
+  .lienzo-caja.mini-on .minimapa { display: block; left: 12px; bottom: 52px; width: 124px; height: 82px; }
+}
 
 .escala { position: absolute; right: 14px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--texto-2); z-index: 4; pointer-events: none; }
 #escala-barra { display: block; height: 4px; background: var(--texto-2); border-radius: 2px; }
@@ -505,3 +516,39 @@ a { color: var(--acento); }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
   .menu, .nodo .caja { transition: none; }
 }
+
+/* ----- Cadenas de las rutas (capa de cadenas, js/celula/cadenas-capa.js) ----- */
+.capa-mol { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: 0 0; }
+.capa-mol .cad-mol { position: absolute; object-fit: contain; background: #ffffff; border-radius: 4px; box-sizing: border-box; padding: 2px; }
+.capa-cadenas .cad { cursor: pointer; transition: opacity 0.18s; }
+.capa-cadenas .cad-linea { stroke-linecap: round; stroke-linejoin: round; }
+.capa-cadenas .cad-punto { stroke: var(--fondo-mapa); stroke-width: 0.6; }
+.capa-cadenas .cad-etq { fill: var(--texto); font-family: var(--fuente); font-weight: 700; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 2.4px; }
+.capa-cadenas .cad-flecha { fill: none; stroke: var(--texto); stroke-opacity: 0.55; stroke-width: 0.9; }
+.capa-cadenas .punta-cad { fill: var(--texto); fill-opacity: 0.7; }
+.capa-cadenas .cad-pastilla { fill: var(--nodo-fondo); stroke-width: 1.1; }
+.capa-cadenas .cad-txt { fill: var(--texto); font-family: var(--fuente); paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 1.6px; }
+.capa-cadenas .cad-chip { fill: var(--lip); font-family: var(--fuente); font-weight: 700; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 1.6px; }
+.capa-cadenas .cad-enz { fill: var(--acento); font-family: var(--fuente); font-style: italic; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 1.6px; }
+.capa-cadenas .cad-tit { font-family: var(--fuente); font-weight: 700; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 2px; }
+.capa-cadenas .cad-carta { fill: var(--nodo-fondo); stroke-width: 1; }
+.capa-cadenas .cad-reg-act { fill: var(--act); font-weight: 800; }
+.capa-cadenas .cad-reg-inh { fill: var(--inh); font-weight: 800; }
+.capa-cadenas .cad-enlace text { fill: var(--acento); text-decoration: underline; font-family: var(--fuente); }
+.capa-cadenas .cad-enlace:focus-visible { outline: none; }
+.capa-cadenas .cad-enlace:focus-visible text { fill: var(--texto); }
+.capa-cadenas .cad-rel path { fill: none; stroke: var(--rel); stroke-width: 0.9; stroke-dasharray: 4 3; opacity: 0.4; }
+.capa-cadenas .cad-rel path.hi { stroke: var(--acento); stroke-width: 2.2; opacity: 1; }
+.capa-cadenas .rel-pill-caja { fill: var(--nodo-fondo); stroke: var(--acento); stroke-width: 0.8; }
+.capa-cadenas .rel-pill-txt { fill: var(--texto); font-family: var(--fuente); }
+.capa-cadenas .rel-pastilla .rel-pill-caja { stroke-width: 0.8; }
+.capa-cadenas .rel-pastilla.hi .rel-pill-caja { stroke-width: 1.4; }
+.capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.38; }
+.capa-cadenas.con-sel .cad-rel path:not(.hi) { opacity: 0.1; }
+.capa-cadenas .cad.sel .cad-linea { stroke-width: 3.2; }
+.capa-cadenas .cad.sel .cad-pastilla, .capa-cadenas .cad.sel .cad-carta { stroke-width: 2.4; }
+.capa-cadenas .cad:focus-visible { outline: none; }
+
+.capa-cadenas .cad-panel { fill: var(--panel); fill-opacity: 0.94; stroke-width: 1.6; }
+.capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.5; }
+.capa-cadenas .cad-hit { fill: transparent; pointer-events: all; }

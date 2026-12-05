@@ -5,6 +5,7 @@
 import { FAMILIAS } from "./mapa-modelo.js";
 import { ESCENA_CELULA, ESCENA_MITOCONDRIA, ESCENA_CELULA_MOVIL, ESCENA_MITOCONDRIA_MOVIL } from "./mapa-escenas.js";
 import { enrutar, puntoBorde } from "./mapa-enrutado.js";
+import { LOD_UMBRAL } from "./cadenas-datos.js";
 import { el, lineas, dibujarDefs, dibujarCelula, dibujarMitocondriaN1, dibujarMembranasN2, dibujarBlob, dibujarPildora, iconoCiclo } from "./mapa-arte.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -20,10 +21,10 @@ export const K_LEGIBLE = 0.66;
 // Movil: texto de 42 unidades; con la escena entera (k ~ 0,30) queda en ~12,5 px.
 export const TEXTO_MOVIL = 42;
 export const ANCHO_MOVIL = 700;
-const KMAX = 2.6;
+const KMAX = 4.2;
 const MARGEN_OBST = 6;
 
-export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = () => {}, base = "" }) {
+export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = () => {}, base = "", cadenas = null }) {
   const estado = {
     escena: "celula",
     sel: null,
@@ -59,6 +60,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     capaNodos = el("g", { class: "capa-nodos" });
     mundo.append(capaFondo, capaAristas, capaNodos);
     svg.appendChild(mundo);
+    if (cadenas) cadenas.montar(mundo);
     nodos.clear();
     aristas.length = 0;
     pies = [];
@@ -417,7 +419,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
         const ph = movil ? 56 : 26;
         const pos = ubicarPastilla(geo.puntos, pw, ph, obstRutas.concat(ocupadas));
         ocupadas.push({ x: pos.x, y: pos.y, w: pw, h: ph });
-        const pg = el("g", { class: "pastilla" }, [
+        const pg = el("g", { class: "pastilla", "data-x": pos.x, "data-y": pos.y }, [
           el("rect", { x: pos.x - pw / 2, y: pos.y - ph / 2, width: pw, height: ph, rx: ph / 2, class: "pastilla-caja" }),
           el("text", { x: pos.x, y: pos.y + (movil ? 15 : 6), "text-anchor": "middle", class: "etq-arista", text: texto }),
         ]);
@@ -456,12 +458,36 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     return (estado.movil ? ESCENAS_MOVIL : ESCENAS)[id];
   }
 
+  // Modo cadenas: las rutas las dibuja la capa de cadenas; aqui solo quedan los complejos (estructuras).
+  function soloEstructuras(esc) {
+    const ids = new Set(esc.nodos.filter((n) => n.tipo === "estructura").map((n) => n.id));
+    const par = (p) => ids.has(p.de) && ids.has(p.a);
+    const parLista = (p) => ids.has(p[0]) && ids.has(p[1]);
+    return {
+      ...esc,
+      familias: [],
+      nodos: esc.nodos.filter((n) => n.tipo === "estructura"),
+      flujo: (esc.flujo || []).filter(par),
+      extra: (esc.extra || []).filter(par),
+      principal: (esc.principal || []).filter(parLista),
+    };
+  }
+
+  function refrescarCadenas() {
+    if (!cadenas) return;
+    const { w, h } = tamano();
+    cadenas.setFamilias(estado.familiasOff);
+    cadenas.setEscena(estado.escena);
+    cadenas.actualizar(estado.vista, w, h);
+  }
+
   function pintar() {
     aplicarModo();
-    const esc = escenaDe(estado.escena);
-    escenaActual = esc;
+    const esc0 = escenaDe(estado.escena);
+    const esc = cadenas ? soloEstructuras(esc0) : esc0;
+    escenaActual = esc0;
     limpiar();
-    dibujarFondo(esc);
+    dibujarFondo(esc0);
     const bajo = estado.movil ? 34 : 22;
     for (const f of esc.familias) {
       const fam = modelo.familias.find((x) => x.id === f.id);
@@ -492,6 +518,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     aplicarFiltros();
     if (estado.sel && nodos.has(estado.sel)) resaltar(estado.sel);
     else quitarResaltado();
+    refrescarCadenas();
   }
 
   // Movil: empuja los rotulos que se pisan hasta que no haya solapes (separacion de 14 unidades).
@@ -603,6 +630,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     }
     if (estado.sel) resaltar(estado.sel);
     else quitarResaltado();
+    if (mundo) aplicarPastillas();
   }
 
   function tejidoDe(id) {
@@ -641,6 +669,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function seleccionar(id, explicacion = null) {
     estado.sel = id;
     estado.explicacion = explicacion;
+    if (cadenas) cadenas.seleccionar(id);
     actualizarAristas();
     alCambiar(resumen());
     centrarEn(id);
@@ -650,6 +679,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (!estado.sel && !estado.explicacion) return;
     estado.sel = null;
     estado.explicacion = null;
+    if (cadenas) cadenas.seleccionar(null);
     actualizarAristas();
     alCambiar(resumen());
   }
@@ -659,10 +689,57 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   }
 
   // ----- Camara: pan y zoom -----
-  function aplicarVista() {
+  function aplicarVista(avisar = true) {
     const v = estado.vista;
     if (mundo) mundo.setAttribute("transform", `matrix(${v.k} 0 0 ${v.k} ${v.tx} ${v.ty})`);
-    alCambiar(resumen());
+    if (cadenas && mundo) { const { w, h } = tamano(); cadenas.actualizar(v, w, h); }
+    if (mundo) aplicarPastillas();
+    if (avisar) alCambiar(resumen());
+  }
+
+  // Pastillas de metabolito de la capa de estructuras: en reposo solo en nivel 2+ y a <= 200 px del centro;
+  // las de la arista seleccionada siempre.
+  function aplicarPastillas() {
+    const v = estado.vista;
+    const { w, h } = tamano();
+    const nivel2 = v.k >= LOD_UMBRAL[1];
+    for (const pg of capaAristas.querySelectorAll("g.pastilla")) {
+      const hi = pg.parentNode?.classList.contains("hi");
+      const sx = Number(pg.dataset.x) * v.k + v.tx - w / 2;
+      const sy = Number(pg.dataset.y) * v.k + v.ty - h / 2;
+      const ver = hi || (nivel2 && Math.hypot(sx, sy) <= 200);
+      pg.style.display = ver ? "" : "none";
+    }
+  }
+
+  // Vuelo animado de la camara a (cx, cy) con escala k. Con movimiento reducido salta.
+  let vueloId = 0;
+  function volarA(cx, cy, k, ms = 650) {
+    const { w, h } = tamano();
+    const v = estado.vista;
+    const kk = Math.max(kMin, Math.min(KMAX, k));
+    const destino = { k: kk, tx: w / 2 - cx * kk, ty: h / 2 - cy * kk };
+    const id = ++vueloId;
+    marcarManual();
+    const reducido = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido || ms <= 0 || typeof requestAnimationFrame !== "function") {
+      Object.assign(v, destino);
+      aplicarVista();
+      return;
+    }
+    const origen = { ...v };
+    const t0 = performance.now();
+    const paso = (t) => {
+      if (id !== vueloId) return;
+      const u = Math.min(1, (t - t0) / ms);
+      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      v.k = origen.k + (destino.k - origen.k) * e;
+      v.tx = origen.tx + (destino.tx - origen.tx) * e;
+      v.ty = origen.ty + (destino.ty - origen.ty) * e;
+      aplicarVista(u >= 1);
+      if (u < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
   }
 
   function marcarManual() { estado.manual = true; }
@@ -742,6 +819,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   let pinza = null;
   svg.addEventListener("pointerdown", (e) => {
     marcarManual();
+    vueloId++;
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     arrastrado = false;
     if (punteros.size === 2) {
@@ -811,6 +889,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     estado.explicacion = null;
     estado.hover = null;
     estado.manual = false;
+    if (cadenas) cadenas.seleccionar(null);   // la capa de cadenas no conserva el foco de la escena anterior
     pintar();
     alCambiar(resumen());
     escenaInicial();
@@ -857,6 +936,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function resumen() {
     const esc = ESCENAS[estado.escena];
     return {
+      cadenas: cadenas ? cadenas.resumen() : null,
       escena: estado.escena,
       nivel: esc.nivel,
       sel: estado.sel,
@@ -883,6 +963,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     estado,
     pintar,
     irA,
+    volarA,
     verTodo,
     escenaInicial,
     zoom,
