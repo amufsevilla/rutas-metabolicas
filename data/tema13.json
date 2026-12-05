@@ -1,0 +1,573 @@
+{
+  "tema": 13,
+  "titulo": "Metabolismo. Bioenergética. Cadena respiratoria y fosforilación oxidativa",
+  "rutas": [
+    {
+      "id": "catabolismo",
+      "nombre": "Catabolismo",
+      "localizacion": "Célula; el catabolismo de ácidos grasos ocurre en la mitocondria",
+      "resumen": "Degradación oxidativa de moléculas nutrientes complejas en productos de desecho (CO2, NH3), obteniendo energía en forma de ATP y poder reductor. Se organiza en tres etapas; sus rutas son convergentes.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Macromoléculas nutrientes",
+          "enzima": "No indicada en el texto",
+          "producto": "Subunidades o monómeros estructurales",
+          "cofactores": "",
+          "nota": "Hidrólisis de las macromoléculas. No genera energía útil."
+        },
+        {
+          "n": 2,
+          "sustrato": "Monómeros estructurales",
+          "enzima": "No indicada en el texto",
+          "producto": "Número más reducido de moléculas comunes",
+          "cofactores": "",
+          "nota": "Pequeña generación de energía."
+        },
+        {
+          "n": 3,
+          "sustrato": "Moléculas comunes",
+          "enzima": "No indicada en el texto (rutas: ciclo de Krebs y cadena de electrones/fosforilación oxidativa)",
+          "producto": "CO2 y energía (ATP y poder reductor)",
+          "cofactores": "NAD+, NADP+, FAD (aceptores de electrones)",
+          "nota": "Oxidación total."
+        }
+      ],
+      "regulacion": [
+        "Regulación recíproca con el anabolismo: enzimas catabólicas actúan en puntos distintos a los anabólicos.",
+        "Todas las rutas catabólicas presentan regulación acoplada a la fosforilación oxidativa."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-de-krebs",
+          "via": "moléculas comunes"
+        },
+        {
+          "ruta_id": "beta-oxidacion",
+          "via": "ácidos grasos"
+        },
+        {
+          "ruta_id": "anabolismo",
+          "via": "intermediarios"
+        },
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "ATP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "anabolismo",
+      "nombre": "Anabolismo",
+      "localizacion": "Célula; la síntesis de ácidos grasos ocurre en el citosol",
+      "resumen": "Biosíntesis reductora de moléculas complejas a partir de precursores sencillos, con gasto de ATP o consumo de poder reductor. Sus rutas son divergentes: pocos precursores originan muchos productos distintos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Precursores sencillos",
+          "enzima": "No indicada en el texto",
+          "producto": "Intermediarios metabólicos (compartidos con el catabolismo)",
+          "cofactores": "ATP o poder reductor (coenzimas reducidas, p. ej. NADP+ reducido)",
+          "nota": "Ruta divergente: pocos precursores originan muchos productos distintos."
+        },
+        {
+          "n": 2,
+          "sustrato": "Intermediarios metabólicos",
+          "enzima": "No indicada en el texto",
+          "producto": "Moléculas complejas (productos distintos según la ruta)",
+          "cofactores": "ATP o poder reductor",
+          "nota": "Biosíntesis reductora con gasto de ATP o consumo de poder reductor. Ejemplo citado: síntesis de ácidos grasos en el citosol."
+        }
+      ],
+      "regulacion": [
+        "Regulación recíproca con el catabolismo: enzimas anabólicas actúan en puntos distintos a los catabólicos.",
+        "Catabolismo y anabolismo transcurren a la vez en el espacio y el tiempo, compartiendo algunos intermediarios."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "catabolismo",
+          "via": "intermediarios"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "ciclo-de-krebs",
+      "nombre": "Ciclo de Krebs",
+      "localizacion": "No indicada en el texto",
+      "resumen": "Ruta de oxidación total citada como una de las dos rutas de la tercera etapa del catabolismo, junto con la cadena de electrones y la fosforilación oxidativa. El texto no detalla sus reacciones.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Moléculas comunes",
+          "enzima": "No indicada en el texto",
+          "producto": "CO2 y energía (ATP y poder reductor)",
+          "cofactores": "NAD+, NADP+, FAD (aceptores de electrones)",
+          "nota": "Oxidación total; el texto no detalla sus reacciones."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "catabolismo",
+          "via": "moléculas comunes"
+        },
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "poder reductor"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "beta-oxidacion",
+      "nombre": "Beta-oxidación (inicio)",
+      "localizacion": "Mitocondria (catabolismo de ácidos grasos)",
+      "resumen": "Degradación de ácidos grasos. El texto sólo describe el inicio: el acil-graso CoA cede electrones al FAD de la acil-CoA deshidrogenasa, primera enzima de la beta-oxidación, y el FADH2 resultante entra en la cadena respiratoria.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acil-graso CoA",
+          "enzima": "Acil-CoA deshidrogenasa",
+          "producto": "FADH2 (recibe los electrones cedidos por el acil-graso CoA)",
+          "cofactores": "FAD",
+          "nota": "Primera enzima de la beta-oxidación."
+        },
+        {
+          "n": 2,
+          "sustrato": "FADH2",
+          "enzima": "No indicada (ETF actúa como aceptor de electrones)",
+          "producto": "ETF reducida (flavoproteína transportadora de electrones)",
+          "cofactores": "FADH2, ETF",
+          "nota": "El FADH2 cede sus electrones a la ETF."
+        },
+        {
+          "n": 3,
+          "sustrato": "ETF reducida",
+          "enzima": "ETF:Q oxidorreductasa",
+          "producto": "Ubiquinol (QH2)",
+          "cofactores": "FADH2 de la ETF:Q oxidorreductasa, centro Fe-S",
+          "nota": "Los electrones pasan al FADH2 de la ETF:Q oxidorreductasa, luego al Fe-S y finalmente a la ubiquinona."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "FADH2"
+        },
+        {
+          "ruta_id": "catabolismo",
+          "via": "ácidos grasos"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "cadena-respiratoria",
+      "nombre": "Cadena respiratoria (cadena transportadora de electrones)",
+      "localizacion": "Membrana interna mitocondrial (complejos en las crestas; H+ hacia el espacio intermembrana)",
+      "resumen": "Secuencia de reacciones redox en la que las coenzimas reducidas (NADH, FADH2) ceden electrones al O2, que se reduce a agua. Los electrones fluyen por complejos de potencial redox creciente y la energía liberada bombea H+ al espacio intermembrana, generando el gradiente usado por la fosforilación oxidativa.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "NADH (2 e-)",
+          "enzima": "Complejo I (NADH deshidrogenasa o NADH:ubiquinona oxidorreductasa)",
+          "producto": "Ubiquinol (QH2)",
+          "cofactores": "FMN (derivado de riboflavina, vitamina B2); centros Fe-S",
+          "nota": "Transfiere 2 e- del NADH a la ubiquinona y bombea 4 H+ de la matriz al espacio intermembrana."
+        },
+        {
+          "n": 2,
+          "sustrato": "Succinato",
+          "enzima": "Complejo II (succinato deshidrogenasa o succinato reductasa)",
+          "producto": "Fumarato y ubiquinol (QH2)",
+          "cofactores": "FAD (forma FADH2 que no abandona el complejo); centro Fe-S",
+          "nota": "Transfiere 2 e- del succinato a la ubiquinona. Contradicción del texto: un apartado dice que no bombea H+; el resumen dice 2 H+."
+        },
+        {
+          "n": 3,
+          "sustrato": "Ubiquinol (QH2) de los complejos I y II",
+          "enzima": "Ubiquinona (coenzima Q), transportador móvil",
+          "producto": "Ubiquinol (QH2) hacia el Complejo III",
+          "cofactores": "",
+          "nota": "Transportador hidrofóbico de electrones y protones que difunde en la membrana. Transfiere 2 e- al citocromo b. No bombea H+."
+        },
+        {
+          "n": 4,
+          "sustrato": "Ubiquinol (QH2) y citocromo c oxidado",
+          "enzima": "Complejo III (ubiquinona-citocromo c oxidorreductasa o citocromo bc1)",
+          "producto": "Citocromo c reducido",
+          "cofactores": "Citocromos b y c1; centro Fe-S (dímero de monómeros idénticos)",
+          "nota": "Mediante el ciclo Q transfiere 2 e- de QH2 a 2 citocromos c y bombea 4 H+ al espacio intermembrana."
+        },
+        {
+          "n": 5,
+          "sustrato": "Citocromo c reducido",
+          "enzima": "Citocromo c (proteína hidrosoluble)",
+          "producto": "Citocromo c oxidado",
+          "cofactores": "",
+          "nota": "Transporta 1 e- del Complejo III al Complejo IV (citocromo a). No bombea H+."
+        },
+        {
+          "n": 6,
+          "sustrato": "Electrones del citocromo c y O2",
+          "enzima": "Complejo IV (citocromo oxidasa)",
+          "producto": "H2O (2 moléculas)",
+          "cofactores": "Citocromos a y a3 unidos a cobre (centros CuA y CuB)",
+          "nota": "Los e- pasan por CuA, hemo a, hemo a3 y CuB. El O2 se reduce a peróxido (O2 2-) y con 2 H+ forma 2 H2O. Bombea 2 H+ por par de e- (el texto también dice 4 H+ por O2). Consume ~90 % del O2 celular."
+        }
+      ],
+      "regulacion": [
+        "Los pares redox con potenciales sucesivamente crecientes producen un flujo direccional de electrones hasta el O2.",
+        "Inhibidores: el cianuro bloquea el paso electrónico y, por tanto, la generación de ATP."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "H+"
+        },
+        {
+          "ruta_id": "ciclo-q",
+          "via": "ubiquinona"
+        },
+        {
+          "ruta_id": "lanzadera-glicerol-3-fosfato",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "lanzadera-malato-aspartato",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "beta-oxidacion",
+          "via": "FADH2"
+        },
+        {
+          "ruta_id": "ciclo-de-krebs",
+          "via": "poder reductor"
+        }
+      ],
+      "enfermedades": [
+        "Toxicidad por cianuro (se une al complejo IV)"
+      ]
+    },
+    {
+      "id": "ciclo-q",
+      "nombre": "Ciclo Q",
+      "localizacion": "Complejo III, membrana interna mitocondrial (sitios Qp y Qn)",
+      "resumen": "Mecanismo del complejo III por el que la ubiquinona transfiere electrones en dos etapas. Genera potencial suficiente para bombear 4 H+ al espacio intermembrana.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ubiquinol (QH2) en el sitio Qp",
+          "enzima": "Citocromo b (sitio Qp)",
+          "producto": "Electrón transferido al citocromo c1 y de ahí al citocromo c",
+          "cofactores": "Centro Fe-S",
+          "nota": "Uno de los electrones de la ubiquinona pasa por el sitio Qp del citocromo b, luego al Fe-S y al citocromo c1, que lo cede al citocromo c."
+        },
+        {
+          "n": 2,
+          "sustrato": "Segundo electrón de la ubiquinona",
+          "enzima": "Hemo bL y hemo bH",
+          "producto": "Ubiquinona reducida a semiquinona en el sitio Qn",
+          "cofactores": "Hemo bL, hemo bH",
+          "nota": "El electrón pasa al hemo bL y de éste al hemo bH, que lo cede a la ubiquinona oxidada del sitio Qn, formando semiquinona."
+        },
+        {
+          "n": 3,
+          "sustrato": "Segunda ubiquinona y semiquinona",
+          "enzima": "Sitio Qn",
+          "producto": "Ubiquinol (QH2)",
+          "cofactores": "",
+          "nota": "El primer electrón de la nueva ubiquinona sigue el mismo camino hasta el citocromo c; el segundo reduce la semiquinona a QH2. Genera potencial para bombear 4 H+."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "ubiquinona"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "fosforilacion-oxidativa",
+      "nombre": "Fosforilación oxidativa",
+      "localizacion": "Membrana interna mitocondrial (ATP sintasa); matriz y espacio intermembrana",
+      "resumen": "Síntesis de ATP a partir de ADP y Pi usando la energía del gradiente electroquímico de H+ (fuerza protonmotriz) creado por la cadena respiratoria. Según Mitchell, los H+ sólo regresan a la matriz a través de la ATP sintasa. Rendimiento: 2,5 ATP por par de e- del NADH y 1,5 ATP por par de e- del FADH2.",
+      "balance": "ADP + Pi → ATP (acoplada al transporte de e- de la cadena respiratoria)",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Electrones de la cadena respiratoria (NADH, FADH2)",
+          "enzima": "Complejos I, III y IV de la cadena respiratoria",
+          "producto": "Gradiente electroquímico de H+ (fuerza protonmotriz)",
+          "cofactores": "",
+          "nota": "Bombeo de H+ al espacio intermembrana: por cada par de e- del NADH, 10 H+ (complejos I, III y IV: 4, 4 y 2); por cada par del FADH2, 6 H+ (complejos III y IV: 4 y 2)."
+        },
+        {
+          "n": 2,
+          "sustrato": "H+ del espacio intermembrana",
+          "enzima": "ATP sintasa (Fo: canal de H+; F1: catálisis de síntesis de ATP)",
+          "producto": "ATP (liberado de la sintasa por el flujo de H+)",
+          "cofactores": "ADP, Pi",
+          "nota": "Catálisis rotacional: la subunidad gamma gira con el paso de H+ y cambia las conformaciones beta-ATP, beta-ADP y beta-vacía. Cada giro de 120° libera un ATP. Fo: subunidades a, b (x2), c (x10). F1: alfa (x3), beta (x3), delta, gamma y épsilon."
+        },
+        {
+          "n": 3,
+          "sustrato": "ADP citosólico y Pi",
+          "enzima": "ADP/ATP translocasa (antiporte) y transportador de fosfato (simporte con H+)",
+          "producto": "ADP y Pi en la matriz; ATP hacia el citosol",
+          "cofactores": "H+ (en el simporte de fosfato)",
+          "nota": "Transporte de ADP y Pi a la matriz, favorecido por el gradiente electroquímico; actúan de forma coordinada."
+        }
+      ],
+      "regulacion": [
+        "El ADP es el regulador clave: al añadirlo a mitocondrias estimula respiración y síntesis de ATP; cuando se agota, la respiración vuelve a su frecuencia inicial.",
+        "La relación ATP/ADP alta inhibe la fosforilación oxidativa; una relación baja la estimula.",
+        "Diana principal: complejo IV, fosforilado por PKA dependiente de AMPc y desfosforilado por fosfatasa estimulada por Ca2+.",
+        "Hormonas tiroideas: T3 estimula la grasa parda en la adaptación al frío; T4 se fija al complejo IV, que bombea menos H+ por electrón, aumentando la termogénesis.",
+        "Desacopladores (sustancias cargadas o ionóforos) rompen el gradiente: hay paso electrónico sin síntesis de ATP."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "H+"
+        },
+        {
+          "ruta_id": "lanzadera-glicerol-3-fosfato",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "lanzadera-malato-aspartato",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "termogenesis-tejido-adiposo-marron",
+          "via": "H+"
+        },
+        {
+          "ruta_id": "sintesis-glucosa-6-fosfato",
+          "via": "ATP"
+        },
+        {
+          "ruta_id": "catabolismo",
+          "via": "ADP"
+        }
+      ],
+      "enfermedades": [
+        "Toxicidad por cianuro (inhibe el complejo IV)"
+      ]
+    },
+    {
+      "id": "lanzadera-glicerol-3-fosfato",
+      "nombre": "Lanzadera glicerol-3-fosfato",
+      "localizacion": "Citosol y superficie externa de la membrana mitocondrial interna",
+      "resumen": "Transfiere electrones del NADH citosólico a la mitocondria reduciendo FAD a FADH2; los electrones entran en la vía de la ubiquinona. Se produce principalmente en músculo esquelético y cerebro. Con esta lanzadera se obtienen 30 ATP por glucosa.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "DHAP (dihidroxiacetona fosfato) y NADH citosólico",
+          "enzima": "Glicerol-3-fosfato deshidrogenasa citoplasmática",
+          "producto": "Glicerol-3-fosfato y NAD+",
+          "cofactores": "NADH / NAD+",
+          "nota": "Regenera NAD+ en el citoplasma."
+        },
+        {
+          "n": 2,
+          "sustrato": "Glicerol-3-fosfato",
+          "enzima": "Glicerol-3-fosfato deshidrogenasa (otra isoforma, superficie externa de la membrana mitocondrial interna)",
+          "producto": "DHAP y FADH2",
+          "cofactores": "FAD / FADH2",
+          "nota": "El FAD se reduce a FADH2 en la membrana mitocondrial interna."
+        },
+        {
+          "n": 3,
+          "sustrato": "FADH2",
+          "enzima": "Vía de la ubiquinona (cadena respiratoria)",
+          "producto": "Ubiquinol (QH2)",
+          "cofactores": "",
+          "nota": "Los electrones entran en la vía normal de la ubiquinona. Bombea 6 H+ al espacio intermembrana y forma 1,5 moles de ATP."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "ubiquinona"
+        },
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "NADH"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "lanzadera-malato-aspartato",
+      "nombre": "Lanzadera malato-aspartato",
+      "localizacion": "Citosol y matriz mitocondrial (cruce de la membrana interna por transportadores)",
+      "resumen": "Transfiere electrones del NADH citosólico a la mitocondria mediante malato y aspartato. Genera NADH en la matriz que entra en la cadena respiratoria. Se utiliza principalmente en corazón e hígado; con ella se obtienen 32 ATP por glucosa.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Oxalacetato y NADH citosólico",
+          "enzima": "Malato deshidrogenasa citosólica",
+          "producto": "Malato y NAD+",
+          "cofactores": "NADH / NAD+",
+          "nota": "El NADH reduce el oxalacetato a malato."
+        },
+        {
+          "n": 2,
+          "sustrato": "Malato (citosol)",
+          "enzima": "Transportador malato-alfa-cetoglutarato",
+          "producto": "Malato (matriz mitocondrial)",
+          "cofactores": "",
+          "nota": "El malato cruza la membrana interna mitocondrial."
+        },
+        {
+          "n": 3,
+          "sustrato": "Malato (matriz)",
+          "enzima": "Malato deshidrogenasa mitocondrial",
+          "producto": "Oxalacetato y NADH en la matriz",
+          "cofactores": "NAD+ / NADH",
+          "nota": "Se genera NADH en la matriz."
+        },
+        {
+          "n": 4,
+          "sustrato": "NADH mitocondrial y oxalacetato",
+          "enzima": "Cadena respiratoria (complejo I) y aspartato transaminasa",
+          "producto": "ATP (vía cadena respiratoria) y aspartato",
+          "cofactores": "",
+          "nota": "El NADH entra en la cadena: 2 e- al complejo I, bombea 10 H+ y forma 2,5 moles de ATP. El oxalacetato se convierte en aspartato por la aspartato transaminasa."
+        },
+        {
+          "n": 5,
+          "sustrato": "Aspartato (matriz)",
+          "enzima": "Transportador glutamato-aspartato",
+          "producto": "Aspartato (citosol)",
+          "cofactores": "",
+          "nota": "El aspartato cruza la membrana interna mitocondrial."
+        },
+        {
+          "n": 6,
+          "sustrato": "Aspartato (citosol)",
+          "enzima": "Aspartato aminotransferasa",
+          "producto": "Oxalacetato (citosol)",
+          "cofactores": "",
+          "nota": "Completa el ciclo de la lanzadera: el oxalacetato vuelve a reaccionar con NADH citosólico (paso 1)."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "lanzadera-glicerol-3-fosfato",
+          "via": "NADH"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "termogenesis-tejido-adiposo-marron",
+      "nombre": "Termogénesis en tejido adiposo marrón",
+      "localizacion": "Mitocondrias del tejido adiposo marrón (membrana interna)",
+      "resumen": "Oxidación de combustibles que genera calor en lugar de ATP. Sus mitocondrias contienen termogenina, proteína desacoplante que permite el retorno de H+ a la matriz sin pasar por la ATP sintasa. Presente en recién nacidos de la mayoría de mamíferos, incluido el ser humano, y en animales hibernantes.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Combustibles (oxidación en la cadena respiratoria)",
+          "enzima": "Cadena respiratoria",
+          "producto": "Gradiente electroquímico de H+ (energía de oxidación)",
+          "cofactores": "",
+          "nota": "La oxidación no se usa para producir ATP."
+        },
+        {
+          "n": 2,
+          "sustrato": "H+ del espacio intermembrana",
+          "enzima": "Termogenina (proteína desacoplante)",
+          "producto": "H+ en la matriz",
+          "cofactores": "",
+          "nota": "Los protones vuelven a la matriz sin pasar por la ATP sintasa."
+        },
+        {
+          "n": 3,
+          "sustrato": "Energía de oxidación no acoplada a ATP",
+          "enzima": "No indicada en el texto",
+          "producto": "Calor",
+          "cofactores": "",
+          "nota": "Mantiene caliente al recién nacido. Es marrón por la gran cantidad de mitocondrias y citocromos."
+        }
+      ],
+      "regulacion": [
+        "T3 estimula la actividad de la grasa parda durante la adaptación al frío.",
+        "El restablecimiento del eutiroidismo estimula los mecanismos termogénicos."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "H+"
+        },
+        {
+          "ruta_id": "cadena-respiratoria",
+          "via": "H+"
+        }
+      ],
+      "enfermedades": [
+        "Hipotiroidismo (sensibilidad al frío)"
+      ]
+    },
+    {
+      "id": "sintesis-glucosa-6-fosfato",
+      "nombre": "Acoplamiento energético: síntesis de glucosa-6-fosfato",
+      "localizacion": "No indicada en el texto",
+      "resumen": "Ejemplo de reacción endergónica acoplada a una exergónica. La síntesis de glucosa-6-fosfato (ΔG +13,8 kJ/mol) se vuelve favorable al acoplarse a la hidrólisis de ATP (ΔG -30,5 kJ/mol), con ΔG global de -16,7 kJ/mol.",
+      "balance": "Glucosa + ATP → glucosa-6-fosfato + ADP (suma de las reacciones A y B; ΔG -16,7 kJ/mol)",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa + Pi",
+          "enzima": "No indicada en el texto",
+          "producto": "Glucosa-6-fosfato + H2O",
+          "cofactores": "",
+          "nota": "Reacción A: ΔG = +13,8 kJ/mol (endergónica)."
+        },
+        {
+          "n": 2,
+          "sustrato": "ATP + H2O",
+          "enzima": "No indicada en el texto",
+          "producto": "ADP + Pi",
+          "cofactores": "",
+          "nota": "Reacción B: ΔG = -30,5 kJ/mol (exergónica). Reacción global exergónica."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "fosforilacion-oxidativa",
+          "via": "ATP"
+        }
+      ],
+      "enfermedades": []
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rutas metabólicas · por AMUF</title>
+  <meta name="description" content="Guía visual de las rutas metabólicas de los temas 13 a 20. Un recurso de AMUF, Asociación de Medicina de la Universidad Fernando III.">
+  <meta property="og:title" content="Rutas metabólicas">
+  <meta property="og:site_name" content="Rutas metabólicas">
+  <meta property="og:description" content="Guía visual de las rutas metabólicas de los temas 13 a 20. Por AMUF.">
+  <meta property="og:image" content="assets/logo-512.png">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0B1630">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/logo-192.png">
+  <script>
+    // Aplica el tema guardado antes del primer pintado.
+    try {
+      var t = localStorage.getItem("rutas-tema");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    } catch (e) { /* almacenamiento bloqueado */ }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="marca" href="#" aria-label="Inicio: Rutas metabólicas">
+      <img src="assets/logo-192.png" alt="Logo de AMUF" width="44" height="44">
+      <span class="marca-texto">
+        <strong class="marca-titulo">Rutas metabólicas</strong>
+        <span class="marca-por">por AMUF<span class="marca-largo"> · Asociación de Medicina, Universidad Fernando III</span></span>
+      </span>
+    </a>
+    <nav class="top-nav" aria-label="Principal">
+      <a class="enlace" href="#compuestos">Compuestos</a>
+      <a class="enlace" href="#repaso">Repaso</a>
+      <a class="enlace" href="celula.html">Célula</a>
+      <button id="btn-tema" class="btn-icono" type="button" aria-pressed="false">
+        <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.5A9 9 0 1 1 10.5 3a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>
+        <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="app" class="contenedor" aria-live="polite"></main>
+
+  <footer class="pie">
+    <img src="assets/logo-192.png" alt="Logo de AMUF" width="40" height="40">
+    <p>Rutas metabólicas — un recurso de AMUF, Asociación de Medicina de la Universidad Fernando III</p>
+    <details class="creditos-detalle">
+      <summary>Créditos y licencias</summary>
+      <p>Esta web la elabora AMUF (Asociación de Medicina, Universidad Fernando III). Es un resumen educativo de apuntes de clase de metabolismo; no es material oficial de la asignatura ni consejo médico.</p>
+      <ul>
+        <li>Estructuras químicas: <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank" rel="noopener">PubChem</a> (National Library of Medicine / NCBI). Las imágenes de estructuras proceden de PubChem; NCBI no restringe el uso de sus datos, aunque algunos contenidos pueden tener derechos de terceros.</li>
+        <li>Estructuras adicionales: <a href="https://www.ebi.ac.uk/chebi/" target="_blank" rel="noopener">ChEBI</a> (EMBL-EBI), licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Imágenes recortadas y reescaladas. Cita: Malik, A., et al. (2025), ChEBI: re-engineered for a sustainable future, <i>Nucleic Acids Research</i>.</li>
+        <li>Diagramas de rutas: <a href="https://reactome.org" target="_blank" rel="noopener">Reactome</a>, licencia CC BY 4.0 (atribución: CSHL, OICR y EBI). Los diagramas completos se muestran desde reactome.org.</li>
+        <li>Esquemas genéricos (marcados como «esquema genérico»): dibujos propios, dedicados al dominio público mediante <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>.</li>
+        <li><a href="assets/extra/CREDITS.md" target="_blank" rel="noopener">Detalle de cada imagen extra (CREDITS.md)</a></li>
+      </ul>
+    </details>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

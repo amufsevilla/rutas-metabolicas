@@ -1,0 +1,1011 @@
+{
+  "tema": 14,
+  "titulo": "Metabolismo. Glucólisis, Vía de las pentosas fosfato y Ciclo de Krebs",
+  "rutas": [
+    {
+      "id": "digestion-glucidos",
+      "nombre": "Digestión de los glúcidos",
+      "localizacion": "Boca, intestino delgado (enterocitos) e intestino grueso (bacterias)",
+      "resumen": "Digestión parcial en la boca y fundamentalmente en el intestino delgado, por amilasas y sacaridasas. Los monosacáridos resultantes son absorbidos. En el intestino grueso actúan sacaridasas bacterianas.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Hidratos de carbono",
+          "enzima": "Amilasa (glándulas salivales)",
+          "producto": "Dextrina; maltotriosa/maltosa",
+          "cofactores": "Ninguno indicado",
+          "nota": "Digestión parcial en la boca."
+        },
+        {
+          "n": 2,
+          "sustrato": "Dextrina; maltotriosa/maltosa",
+          "enzima": "Amilasa pancreática (intestino delgado)",
+          "producto": "Oligo-, tri- y disacáridos",
+          "cofactores": "Ninguno indicado",
+          "nota": "Digestión fundamental en intestino delgado."
+        },
+        {
+          "n": 3,
+          "sustrato": "Oligo-, tri- y disacáridos",
+          "enzima": "Sacaridasas (superficie y citosol de los enterocitos)",
+          "producto": "Monosacáridos (para absorción)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Localizadas en intestino delgado."
+        },
+        {
+          "n": 4,
+          "sustrato": "Monosacáridos no absorbidos (intestino grueso)",
+          "enzima": "Sacaridasas bacterianas",
+          "producto": "Ácidos grasos cortos, lactato, gases (hidrógeno, metano, dióxido de carbono)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Metabolismo bacteriano en intestino grueso."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "transporte-glucosa",
+          "via": "monosacáridos"
+        }
+      ],
+      "enfermedades": [
+        "Intolerancia a la lactosa por deficiencia de lactasa (vómitos, diarrea, flatulencia)"
+      ]
+    },
+    {
+      "id": "transporte-glucosa",
+      "nombre": "Entrada de glucosa en la célula y transporte de monosacáridos a los tejidos",
+      "localizacion": "Membrana de enterocitos intestinales y membrana plasmática de los tejidos",
+      "resumen": "La glucosa no difunde a través de la membrana y necesita transportadores: SGLT dependientes de sodio y GLUT facilitadores. Los monosacáridos se absorben en el intestino y se distribuyen a los tejidos mediante isoformas GLUT específicas de tejido.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa y galactosa (luz intestinal)",
+          "enzima": "Transportadores SGLT (lado luminal del enterocito)",
+          "producto": "Glucosa y galactosa en el interior del enterocito",
+          "cofactores": "Na+ (cotransporte)",
+          "nota": "La ATPasa de Na/K mantiene la concentración intracelular adecuada de Na."
+        },
+        {
+          "n": 2,
+          "sustrato": "Glucosa y fructosa (luz intestinal)",
+          "enzima": "Transportadores GLUT luminales",
+          "producto": "Glucosa y fructosa en el interior del enterocito",
+          "cofactores": "Ninguno indicado",
+          "nota": "Difusión facilitada."
+        },
+        {
+          "n": 3,
+          "sustrato": "Monosacáridos del enterocito",
+          "enzima": "Transportadores GLUT (basolaterales)",
+          "producto": "Monosacáridos en sangre",
+          "cofactores": "Ninguno indicado",
+          "nota": "Todos los monosacáridos abandonan el enterocito hacia la sangre por GLUT."
+        },
+        {
+          "n": 4,
+          "sustrato": "Glucosa sanguínea",
+          "enzima": "GLUT (isoformas específicas de tejido)",
+          "producto": "Glucosa intracelular en tejidos",
+          "cofactores": "Ninguno indicado",
+          "nota": "GLUT 1 y GLUT 3 (casi todos los tejidos; captación basal; Km 1-2 mM y 1 mM). GLUT 2 (hígado y células beta; Km muy alta, sensor de glucosa). GLUT 4 (músculo y tejido adiposo; Km intermedia). GLUT 5 (transporta fructosa; la fructosa entra en hígado por GLUT 2)."
+        }
+      ],
+      "regulacion": [
+        "GLUT 4 aumenta su presencia en la membrana plasmática por acción de la insulina",
+        "GLUT 2 actúa como sensor de glucosa por su Km muy alta"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "glucosa"
+        },
+        {
+          "ruta_id": "digestion-glucidos",
+          "via": "monosacáridos"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "glucolisis",
+      "nombre": "Glucólisis",
+      "localizacion": "Citoplasma celular (enzimas disueltas en el citosol)",
+      "resumen": "Ruta de 10 reacciones catalizadas que libera la energía potencial de la hexosa para sintetizar ATP y poder reductor, con piruvato como producto final. En células animales es la única ruta que proporciona ATP en ausencia de oxígeno (proceso anaeróbico). Es la ruta metabólica más antigua para obtener energía.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa",
+          "enzima": "Hexoquinasa",
+          "producto": "Glucosa-6-fosfato (G6P)",
+          "cofactores": "ATP → ADP",
+          "nota": "Fase preparatoria. Consume un ATP."
+        },
+        {
+          "n": 2,
+          "sustrato": "Glucosa-6-fosfato (G6P)",
+          "enzima": "Glucosafosfato isomerasa",
+          "producto": "Fructosa-6-fosfato (F6P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Isomerización."
+        },
+        {
+          "n": 3,
+          "sustrato": "Fructosa-6-fosfato (F6P)",
+          "enzima": "Fosfofructoquinasa (PFK-1)",
+          "producto": "Fructosa-1,6-bisfosfato (F1,6BP)",
+          "cofactores": "ATP → ADP",
+          "nota": "Fosforila en C1. Consume un ATP. Paso regulado (enzima clave)."
+        },
+        {
+          "n": 4,
+          "sustrato": "Fructosa-1,6-bisfosfato (F1,6BP)",
+          "enzima": "Fructosa bifosfato aldolasa",
+          "producto": "Dihidroxiacetona-fosfato (DHAP) y gliceraldehído-3-fosfato (G3P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Ruptura en dos moléculas de 3 C."
+        },
+        {
+          "n": 5,
+          "sustrato": "Dihidroxiacetona-fosfato (DHAP)",
+          "enzima": "Triosafosfato isomerasa",
+          "producto": "Gliceraldehído-3-fosfato (G3P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Fin de la fase preparatoria. Cada una de las dos moléculas de G3P continúa la fase de degradación."
+        },
+        {
+          "n": 6,
+          "sustrato": "Gliceraldehído-3-fosfato (G3P)",
+          "enzima": "Gliceraldehído-3-fosfato deshidrogenasa",
+          "producto": "1,3-bisfosfoglicerato (1,3BPG)",
+          "cofactores": "NAD+ → NADH",
+          "nota": "Fase de degradación. Oxidación y fosforilación del G3P."
+        },
+        {
+          "n": 7,
+          "sustrato": "1,3-bisfosfoglicerato (1,3BPG)",
+          "enzima": "Fosfoglicerato quinasa",
+          "producto": "3-fosfoglicerato (3PG)",
+          "cofactores": "ADP → ATP",
+          "nota": "Transfiere un fosfato al ADP para formar ATP."
+        },
+        {
+          "n": 8,
+          "sustrato": "3-fosfoglicerato (3PG)",
+          "enzima": "Fosfoglicerato mutasa",
+          "producto": "2-fosfoglicerato (2PG)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Transfiere el fosfato del C3 al C2."
+        },
+        {
+          "n": 9,
+          "sustrato": "2-fosfoglicerato (2PG)",
+          "enzima": "Enolasa",
+          "producto": "Fosfoenolpiruvato (PEP)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Deshidratación; forma un doble enlace."
+        },
+        {
+          "n": 10,
+          "sustrato": "Fosfoenolpiruvato (PEP)",
+          "enzima": "Piruvato quinasa",
+          "producto": "Piruvato",
+          "cofactores": "ADP → ATP",
+          "nota": "Transfiere el grupo fosfato al ADP para formar ATP. Paso regulado."
+        }
+      ],
+      "regulacion": [
+        "De las reacciones de la glucólisis, tres son las enzimas muy reguladas y prácticamente irreversibles: hexoquinasa, PFK-1 y piruvato quinasa",
+        "Hexoquinasa muscular (HK I-III): alta afinidad por glucosa; inhibida alostéricamente por G6P (producto)",
+        "Hexoquinasa hepática (HK IV o glucoquinasa, GK): semisaturada a 10 mM; se regula directamente por la glucosa sanguínea; regulada negativamente por una proteína hepática inhibidora",
+        "PFK-1 (enzima clave en la mayoría de tejidos): ATP es inhibidor alostérico; ADP y AMP son activadores; citrato (intermediario de Krebs) es inhibidor alostérico",
+        "PFK-1: la fructosa-2,6-bisfosfato (F-2,6-BP) es un activador alostérico importante, formada a partir de F6P por PFK-2",
+        "PFK-1 y PFK-2 forman una enzima bifuncional; sus actividades quinasa y fosfatasa se controlan recíprocamente por fosforilación de un residuo de serina de PFK-2",
+        "Glucagón (glucosa escasa, hígado): activa PKA por AMPc; PKA fosforila PFK-2, inhibe su actividad quinasa, estimula la fosfatasa, baja F-2,6-BP y frena la glucólisis",
+        "Insulina (glucosa abundante, hígado): PFK-2 pierde fosfato, aumenta su actividad quinasa, sube F-2,6-BP y se acelera la glucólisis",
+        "Piruvato quinasa: inhibida alostéricamente por ATP, acetil-CoA y alanina; activada alostéricamente por fructosa-1,6-bisfosfato",
+        "Piruvato quinasa hepática: glucagón activa PKA, que la fosforila e inactiva, reservando glucosa para exportación a cerebro y otros órganos glucosa dependientes"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "via-pentosas-fosfato",
+          "via": "glucosa-6-fosfato"
+        },
+        {
+          "ruta_id": "fermentacion-lactica",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "descarboxilacion-oxidativa-piruvato",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "metabolismo-galactosa",
+          "via": "glucosa-6-fosfato"
+        },
+        {
+          "ruta_id": "metabolismo-fructosa",
+          "via": "fructosa-6-fosfato"
+        },
+        {
+          "ruta_id": "ciclo-krebs",
+          "via": "citrato"
+        },
+        {
+          "ruta_id": "gluconeogenesis-t14",
+          "via": "glucosa"
+        },
+        {
+          "ruta_id": "glucogenolisis-t14",
+          "via": "glucosa"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "metabolismo-galactosa",
+      "nombre": "Conversión de galactosa a glucosa-6-fosfato",
+      "localizacion": "Citosol de las células (vía de conversión a glucólisis)",
+      "resumen": "La galactosa no tiene vía de catabolismo propia; se convierte en glucosa-6-fosfato en 4 pasos, que entra en la glucólisis. Su alteración hereditaria causa galactosemia.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Galactosa",
+          "enzima": "Galactoquinasa",
+          "producto": "Galactosa-1-fosfato (Gal-1-P)",
+          "cofactores": "No indicado en el texto",
+          "nota": "Fosforilación de la galactosa."
+        },
+        {
+          "n": 2,
+          "sustrato": "Galactosa-1-fosfato (Gal-1-P) y UDP-glucosa",
+          "enzima": "Galactosa-1-P-uridiltransferasa",
+          "producto": "UDP-galactosa y glucosa-1-fosfato (Glc-1-P)",
+          "cofactores": "UDP-glucosa (aporta el grupo uridilo)",
+          "nota": "Se incorpora un grupo uridilo desde la UDP-glucosa."
+        },
+        {
+          "n": 3,
+          "sustrato": "UDP-galactosa",
+          "enzima": "Epimerasa (no nombrada en el texto)",
+          "producto": "UDP-glucosa",
+          "cofactores": "Ninguno indicado",
+          "nota": "Epimerización de UDP-galactosa a UDP-glucosa."
+        },
+        {
+          "n": 4,
+          "sustrato": "Glucosa-1-fosfato (Glc-1-P)",
+          "enzima": "Fosfoglucomutasa",
+          "producto": "Glucosa-6-fosfato (Glc-6-P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Isomerización de Glc-1-P a Glc-6-P. Glc-6-P entra en la glucólisis."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "glucosa-6-fosfato"
+        }
+      ],
+      "enfermedades": [
+        "Galactosemia: deficiencia hereditaria de galactosa-1-P-uridiltransferasa; galactosa elevada en sangre y orina; vómitos, diarrea, hepatomegalia, ictericia, cirrosis, cataratas, letargo y retraso mental. Tratamiento: retirada de galactosa en la dieta"
+      ]
+    },
+    {
+      "id": "metabolismo-fructosa",
+      "nombre": "Metabolismo de la fructosa (vía de la fructosa-1-P)",
+      "localizacion": "Hígado (vía principal); tejido adiposo (vía de hexoquinasa)",
+      "resumen": "La mayor parte de la fructosa ingerida se metaboliza en el hígado por la vía de la fructosa-1-fosfato, que aporta intermediarios a la glucólisis. Alternativamente, la hexoquinasa fosforila la fructosa a Fru-6-P, sobre todo en tejido adiposo.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Fructosa",
+          "enzima": "Fructoquinasa",
+          "producto": "Fructosa-1-fosfato (Fru-1-P)",
+          "cofactores": "No indicado en el texto",
+          "nota": "Primera reacción de la vía. Alternativa: la hexoquinasa fosforila la fructosa a Fru-6-P; poca en hígado y músculo por la mayor afinidad de la hexoquinasa por la glucosa, y mayor en tejido adiposo por ausencia de competencia."
+        },
+        {
+          "n": 2,
+          "sustrato": "Fructosa-1-fosfato (Fru-1-P)",
+          "enzima": "No indicada en el texto",
+          "producto": "Gliceraldehído y dihidroxiacetona-fosfato (DHAP)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Escisión de la Fru-1-P."
+        },
+        {
+          "n": 3,
+          "sustrato": "Gliceraldehído",
+          "enzima": "No indicada en el texto",
+          "producto": "Gliceraldehído-3-fosfato (G3P)",
+          "cofactores": "No indicado en el texto",
+          "nota": "Fosforilación del gliceraldehído. El G3P entra en la glucólisis."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "gliceraldehído-3-fosfato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "gluconeogenesis-t14",
+      "nombre": "Gluconeogénesis",
+      "localizacion": "Hígado",
+      "resumen": "Ruta listada entre las vías de la glucosa en el texto. En el hígado convierte el lactato en glucosa, que se devuelve a la sangre (ciclo de Cori). El texto no desarrolla sus pasos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Lactato",
+          "enzima": "",
+          "producto": "Glucosa",
+          "cofactores": "",
+          "nota": "Gluconeogénesis en el hígado. El texto no desarrolla sus pasos."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-cori",
+          "via": "lactato"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "glucosa"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "glucogenolisis-t14",
+      "nombre": "Glucogenólisis",
+      "localizacion": "Músculo y hígado (depósitos de glucógeno)",
+      "resumen": "Degradación del glucógeno, listada entre las rutas relacionadas con el glucógeno. Durante el ejercicio intenso, el glucógeno muscular se convierte en glucosa y luego en piruvato. El texto no desarrolla sus pasos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucógeno muscular",
+          "enzima": "",
+          "producto": "Glucosa",
+          "cofactores": "",
+          "nota": "Durante el ejercicio intenso. El texto no indica la enzima."
+        },
+        {
+          "n": 2,
+          "sustrato": "Glucosa",
+          "enzima": "",
+          "producto": "Piruvato",
+          "cofactores": "",
+          "nota": "Paso citado en el texto; no se desarrolla."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "glucosa"
+        },
+        {
+          "ruta_id": "glucogenogenesis-t14",
+          "via": "glucógeno"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "glucogenogenesis-t14",
+      "nombre": "Glucogenogénesis",
+      "localizacion": "Músculo e hígado",
+      "resumen": "Síntesis de glucógeno, listada entre las rutas relacionadas con el glucógeno. La glucosa de la dieta se almacena como glucógeno en músculo e hígado. El texto no desarrolla sus pasos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa (de la dieta)",
+          "enzima": "",
+          "producto": "Glucógeno (en músculo e hígado)",
+          "cofactores": "",
+          "nota": "El texto no desarrolla sus pasos."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "glucogenolisis-t14",
+          "via": "glucógeno"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "via-pentosas-fosfato",
+      "nombre": "Vía de las pentosas fosfato",
+      "localizacion": "Citosol de todas las células",
+      "resumen": "Vía citosólica que se ramifica desde la glucólisis a partir de G6P. Su fase oxidativa genera NADPH y ribosa-5-fosfato; su fase no oxidativa recicla pentosas a hexosas fosfato. Su fin es obtener NADPH, pentosas (D-ribosa) y monosacáridos de 3 a 7 átomos de C.",
+      "balance": "Fase oxidativa: glucosa-6-fosfato → ribosa-5-fosfato + 2 NADPH. Fase no oxidativa: 6 pentosas fosfato → 5 hexosas fosfato",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa-6-fosfato (G6P)",
+          "enzima": "Glucosa-6-fosfato deshidrogenasa",
+          "producto": "6-fosfoglucono-δ-lactona",
+          "cofactores": "NADP+ → NADPH",
+          "nota": "Fase oxidativa (irreversible). Primer paso regulado."
+        },
+        {
+          "n": 2,
+          "sustrato": "6-fosfoglucono-δ-lactona",
+          "enzima": "Lactonasa",
+          "producto": "6-fosfogluconato",
+          "cofactores": "Ninguno indicado",
+          "nota": "Hidrólisis de la lactona."
+        },
+        {
+          "n": 3,
+          "sustrato": "6-fosfogluconato",
+          "enzima": "6-fosfogluconato deshidrogenasa",
+          "producto": "D-ribulosa-5-fosfato",
+          "cofactores": "NADP+ → NADPH",
+          "nota": "Oxidación y descarboxilación; genera un NADPH."
+        },
+        {
+          "n": 4,
+          "sustrato": "D-ribulosa-5-fosfato",
+          "enzima": "Fosfopentosa isomerasa",
+          "producto": "D-ribosa-5-fosfato (R5P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Fase no oxidativa (reversible). En algunos tejidos la vía termina aquí, usando la ribosa en biosíntesis."
+        },
+        {
+          "n": 5,
+          "sustrato": "D-ribulosa-5-fosfato",
+          "enzima": "Epimerasa (no nombrada en el texto)",
+          "producto": "Xilulosa-5-fosfato",
+          "cofactores": "Ninguno indicado",
+          "nota": "Epimerización."
+        },
+        {
+          "n": 6,
+          "sustrato": "Xilulosa-5-fosfato y ribosa-5-fosfato",
+          "enzima": "Transcetolasa",
+          "producto": "Sedoheptulosa-7-fosfato y gliceraldehído-3-fosfato",
+          "cofactores": "Ninguno indicado",
+          "nota": "Transfiere un fragmento de dos carbonos de la xilulosa-5-fosfato a la ribosa-5-fosfato."
+        },
+        {
+          "n": 7,
+          "sustrato": "Sedoheptulosa-7-fosfato y gliceraldehído-3-fosfato",
+          "enzima": "Transaldolasa",
+          "producto": "Fructosa-6-fosfato y eritrosa-4-fosfato",
+          "cofactores": "Ninguno indicado",
+          "nota": "Elimina un fragmento de 3 C de la sedoheptulosa-7-fosfato y lo condensa con G3P."
+        },
+        {
+          "n": 8,
+          "sustrato": "Eritrosa-4-fosfato y xilulosa-5-fosfato",
+          "enzima": "Transcetolasa",
+          "producto": "Fructosa-6-fosfato y gliceraldehído-3-fosfato (G3P)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Cierra el ciclo: seis pentosas fosfato se convierten en cinco hexosas fosfato. Dos G3P pueden convertirse en fructosa-1,6-bisfosfato."
+        }
+      ],
+      "regulacion": [
+        "Control en el primer paso (oxidación de G6P): depende de la disponibilidad de NADP+; al consumirse NADPH, el aumento de NADP+ estimula la vía",
+        "NADPH es un inhibidor potente de la G6P deshidrogenasa: compite con NADP+ por el mismo sitio de unión",
+        "La fase no oxidativa depende de la disponibilidad de sustratos"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "gliceraldehído-3-fosfato"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "fructosa-6-fosfato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "fermentacion-lactica",
+      "nombre": "Fermentación láctica",
+      "localizacion": "Citosol; tejidos como músculo esquelético en contracción intensa, eritrocitos y retina",
+      "resumen": "Reducción del piruvato a lactato cuando la demanda de oxígeno de un tejido supera su suministro. Permite regenerar NAD+ para que la glucólisis continúe y sigue generando ATP sin consumo de oxígeno. Eritrocitos y retina la usan siempre por carecer de maquinaria aerobia.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Piruvato",
+          "enzima": "No indicada en el texto",
+          "producto": "Lactato",
+          "cofactores": "NADH → NAD+",
+          "nota": "El NADH transfiere electrones al piruvato; se regenera el NAD+ necesario para la glucólisis."
+        }
+      ],
+      "regulacion": [
+        "Se utiliza cuando el piruvato producido supera al que puede oxidarse (déficit de oxígeno)"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-cori",
+          "via": "lactato"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "piruvato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "ciclo-cori",
+      "nombre": "Ciclo de Cori",
+      "localizacion": "Músculo (glucólisis y fermentación láctica), sangre y hígado (gluconeogénesis)",
+      "resumen": "Circuito entre músculo e hígado: el músculo produce lactato por fermentación láctica durante ejercicio intenso; el lactato va al hígado, donde se convierte en glucosa por gluconeogénesis, y la glucosa vuelve al músculo para regenerar glucógeno. El oxígeno consumido tras el ejercicio (deuda de oxígeno) paga la síntesis de ATP para regenerar el glucógeno.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucógeno muscular",
+          "enzima": "No indicada en el texto",
+          "producto": "Glucosa, luego piruvato, y lactato si el oxígeno es limitado",
+          "cofactores": "No indicado en el texto",
+          "nota": "Glucólisis y fermentación láctica en el músculo durante ejercicio intenso."
+        },
+        {
+          "n": 2,
+          "sustrato": "Lactato muscular",
+          "enzima": "No indicada en el texto",
+          "producto": "Lactato en el hígado",
+          "cofactores": "Ninguno indicado",
+          "nota": "El lactato se libera a la sangre y es transportado al hígado."
+        },
+        {
+          "n": 3,
+          "sustrato": "Lactato",
+          "enzima": "Enzimas de la gluconeogénesis (no nombradas en el texto)",
+          "producto": "Glucosa",
+          "cofactores": "No indicado en el texto",
+          "nota": "Gluconeogénesis en el hígado."
+        },
+        {
+          "n": 4,
+          "sustrato": "Glucosa hepática",
+          "enzima": "No indicada en el texto",
+          "producto": "Glucosa en el músculo",
+          "cofactores": "Ninguno indicado",
+          "nota": "La glucosa se libera a la sangre y vuelve al músculo para usarse como energía."
+        },
+        {
+          "n": 5,
+          "sustrato": "Glucosa muscular",
+          "enzima": "No indicada en el texto",
+          "producto": "Glucógeno muscular regenerado",
+          "cofactores": "Ninguno indicado",
+          "nota": "Regreso a la situación inicial; el ciclo se repite."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "fermentacion-lactica",
+          "via": "lactato"
+        },
+        {
+          "ruta_id": "gluconeogenesis-t14",
+          "via": "lactato"
+        },
+        {
+          "ruta_id": "glucogenolisis-t14",
+          "via": "glucógeno"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "piruvato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "fermentacion-alcoholica",
+      "nombre": "Fermentación alcohólica",
+      "localizacion": "Microorganismos (levadura del pan o de la cerveza)",
+      "resumen": "Degradación del piruvato a alcohol con liberación de CO2. Es propia de algunos microorganismos y no se presenta en vertebrados. El CO2 causa la gasificación del champán y que suba la masa del pan.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Piruvato",
+          "enzima": "No indicada en el texto",
+          "producto": "Alcohol y CO2",
+          "cofactores": "No indicado en el texto",
+          "nota": "Liberación de CO2."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "metabolismo-etanol-hepatico",
+          "via": "etanol"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "metabolismo-etanol-hepatico",
+      "nombre": "Metabolismo hepático del etanol (vía de la alcohol deshidrogenasa)",
+      "localizacion": "Citosol de hepatocitos (ADH) y mitocondria (ALDH)",
+      "resumen": "Vía principal del metabolismo del etanol en el hígado. La alcohol deshidrogenasa de clase I oxida el etanol a acetaldehído en el citosol, y una aldehído deshidrogenasa lo oxida a acetato en la mitocondria. Ambos pasos reducen NAD+ a NADH.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Etanol",
+          "enzima": "Alcohol deshidrogenasa de clase I (ADH)",
+          "producto": "Acetaldehído",
+          "cofactores": "NAD+ → NADH",
+          "nota": "Enzima expresada en altas concentraciones en el citosol de los hepatocitos."
+        },
+        {
+          "n": 2,
+          "sustrato": "Acetaldehído",
+          "enzima": "Aldehído deshidrogenasa (ALDH)",
+          "producto": "Acetato",
+          "cofactores": "NAD+ → NADH",
+          "nota": "Ocurre en la mitocondria."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "sistema-meos",
+          "via": "etanol"
+        },
+        {
+          "ruta_id": "fermentacion-alcoholica",
+          "via": "etanol"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "sistema-meos",
+      "nombre": "Sistema microsómico de oxidación del etanol (MEOS)",
+      "localizacion": "Hígado (fracción microsómica)",
+      "resumen": "Segunda vía principal del metabolismo hepático del etanol, clínicamente significativa. Interviene el citocromo P450 CYP2E1 dependiente de NADPH. Su actividad aumenta (inducción) en personas que consumen alcohol de forma crónica.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Etanol",
+          "enzima": "CYP2E1 (citocromo P450 dependiente de NADPH)",
+          "producto": "No especificado en el texto",
+          "cofactores": "NADPH",
+          "nota": "Oxidación del etanol en el sistema microsómico."
+        }
+      ],
+      "regulacion": [
+        "Inducción en el consumo crónico de alcohol"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "metabolismo-etanol-hepatico",
+          "via": "etanol"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "efecto-warburg",
+      "nombre": "Efecto Warburg (glucólisis aerobia en células tumorales)",
+      "localizacion": "Células tumorales (citosol)",
+      "resumen": "Las células tumorales realizan glucólisis anaerobia incluso en presencia de oxígeno, con captación de glucosa y velocidad glucolítica unas diez veces superiores. Se cree que lo hacen para evitar la complejidad mitocondrial, generar intermediarios para biosíntesis y evitar radicales libres y señales proapoptóticas. La PET usa 2-fluoro-18-desoxiglucosa, captada y fosforilada por la hexoquinasa pero no metabolizada, para localizar tumores.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa",
+          "enzima": "Transportadores GLUT1 y GLUT3 (aumentados; independientes de insulina)",
+          "producto": "Glucosa intracelular",
+          "cofactores": "",
+          "nota": "Captación de glucosa aumentada. HIF aumenta la producción de transportadores."
+        },
+        {
+          "n": 2,
+          "sustrato": "Glucosa",
+          "enzima": "Enzimas glucolíticas (síntesis aumentada)",
+          "producto": "Lactato (fermentación láctica)",
+          "cofactores": "",
+          "nota": "Glucólisis anaerobia incluso en presencia de oxígeno."
+        }
+      ],
+      "regulacion": [
+        "Aumento de la síntesis de enzimas glucolíticas y de transportadores GLUT1 y GLUT3 (independientes de insulina)",
+        "El factor de transcripción inducible por hipoxia (HIF) aumenta la producción de enzimas y transportadores",
+        "La mutación de p53 aumenta la velocidad de la glucólisis para compensar el defecto en la cadena transportadora de electrones y la fosforilación oxidativa",
+        "Inhibidores de la hexoquinasa, como posibles agentes quimioterápicos: reducen la glucólisis y la generación de pentosas fosfato"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "glucolisis",
+          "via": "glucosa"
+        },
+        {
+          "ruta_id": "via-pentosas-fosfato",
+          "via": "glucosa-6-fosfato"
+        }
+      ],
+      "enfermedades": [
+        "Cáncer (tumores agresivos: mayor velocidad de glucólisis)"
+      ]
+    },
+    {
+      "id": "descarboxilacion-oxidativa-piruvato",
+      "nombre": "Descarboxilación oxidativa del piruvato (complejo piruvato deshidrogenasa, PDH)",
+      "localizacion": "Mitocondria",
+      "resumen": "Oxidación irreversible del piruvato que pierde un carbono como CO2; los dos carbonos restantes forman el grupo acetilo de la acetil-CoA. Es realizada por el complejo PDH, formado por tres enzimas y cinco coenzimas que actúan de forma concertada.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Piruvato",
+          "enzima": "Piruvato deshidrogenasa (E1)",
+          "producto": "Aldehído unido a TPP-E1 (con descarboxilación)",
+          "cofactores": "Pirofosfato de tiamina (TPP, vitamina B1)",
+          "nota": "Descarboxilación del piruvato."
+        },
+        {
+          "n": 2,
+          "sustrato": "Aldehído unido a TPP-E1",
+          "enzima": "Dihidrolipoamida transacetilasa (E2)",
+          "producto": "Intermediario unido al primer brazo oscilante de Lip-E2",
+          "cofactores": "Lipoamida (ácido lipoico) de Lip-E2",
+          "nota": "El intermediario se transfiere a la vez que se oxida."
+        },
+        {
+          "n": 3,
+          "sustrato": "Intermediario en el primer brazo de Lip-E2",
+          "enzima": "Dihidrolipoamida transacetilasa (E2)",
+          "producto": "Grupo acetilo unido al segundo brazo de Lip-E2",
+          "cofactores": "Lipoamida de Lip-E2",
+          "nota": "El grupo acetilo se transfiere al segundo brazo."
+        },
+        {
+          "n": 4,
+          "sustrato": "Grupo acetilo unido a Lip-E2",
+          "enzima": "Dihidrolipoamida transacetilasa (E2)",
+          "producto": "Acetil-CoA",
+          "cofactores": "CoA-SH (derivado del ácido pantoténico, vitamina B5)",
+          "nota": "El acetilo se transfiere a la CoA-SH."
+        },
+        {
+          "n": 5,
+          "sustrato": "Brazo reducido de la lipoamida",
+          "enzima": "Dihidrolipoamida deshidrogenasa (E3)",
+          "producto": "Brazo de lipoamida oxidado; FADH2",
+          "cofactores": "FAD+ → FADH2 (FAD, riboflavina o vitamina B2)",
+          "nota": "E3 oxida el brazo de la lipoamida transfiriendo dos H+ al FAD+."
+        },
+        {
+          "n": 6,
+          "sustrato": "FADH2",
+          "enzima": "Dihidrolipoamida deshidrogenasa (E3)",
+          "producto": "FAD+ regenerado y NADH + H+",
+          "cofactores": "NAD+ → NADH (niacina o vitamina B3)",
+          "nota": "El FADH2 se oxida por el NAD+."
+        }
+      ],
+      "regulacion": [
+        "Inhibición por producto: acetil-CoA inhibe a la dihidrolipoil transacetilasa (E2)",
+        "Inhibición por producto: NADH inhibe a la dihidrolipoil deshidrogenasa (E3)",
+        "GTP y ATP inhiben la PDH; AMP la estimula",
+        "Inactivación por fosforilación de una serina; la reacción es inhibida por piruvato y ADP",
+        "Activación por desfosforilación mediante una fosfatasa específica; estimulada por Ca++",
+        "Alta relación NADH/NAD+ mitocondrial la inhibe; altos niveles de ATP la inhiben y altos niveles de ADP la activan"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-krebs",
+          "via": "acetil-CoA"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "fermentacion-lactica",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "anaplerosis-piruvato-carboxilasa",
+          "via": "piruvato"
+        },
+        {
+          "ruta_id": "cadena-transportadora-fosforilacion-oxidativa",
+          "via": "NADH"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "ciclo-krebs",
+      "nombre": "Ciclo de Krebs (ciclo del ácido cítrico o de los ácidos tricarboxílicos, TCA)",
+      "localizacion": "Matriz mitocondrial (siete de las ocho enzimas); el octavo enzima se encuentra en la membrana interna mitocondrial (no identificado en el texto)",
+      "resumen": "Secuencia de 8 reacciones enzimáticas cuya función principal es oxidar el acetilo de la acetil-CoA a CO2, produciendo coenzimas reducidas (NADH y FADH2) y un enlace fosfoanhidro de GTP. Produce poco ATP directamente y sobre todo poder reductor. Es una vía anfibólica: también aporta metabolitos para rutas anabólicas (cataplerosis).",
+      "balance": "Acetil-CoA + 3 NAD+ + FAD + GDP + Pi + 2 H2O → 2 CO2 + 3 NADH + 3 H+ + FADH2 + GTP + CoA-SH",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acetil-CoA y oxalacetato (OAA)",
+          "enzima": "Citrato sintasa",
+          "producto": "Citrato (ácido cítrico)",
+          "cofactores": "Ninguno indicado",
+          "nota": "Condensación. Paso alejado del equilibrio (irreversible)."
+        },
+        {
+          "n": 2,
+          "sustrato": "Citrato",
+          "enzima": "Aconitasa (proteína ferrosulfurada)",
+          "producto": "D-isocitrato",
+          "cofactores": "Centro ferrosulfurado (Fe-S) de la enzima",
+          "nota": "Isomerización a través de un intermediario unido a la enzima, el cis-aconitato."
+        },
+        {
+          "n": 3,
+          "sustrato": "D-isocitrato",
+          "enzima": "Isocitrato deshidrogenasa",
+          "producto": "α-cetoglutarato y CO2",
+          "cofactores": "NAD+ → NADH + H+",
+          "nota": "Reacción oxidativa con liberación de CO2. Punto de regulación principal."
+        },
+        {
+          "n": 4,
+          "sustrato": "α-cetoglutarato",
+          "enzima": "α-cetoglutarato deshidrogenasa",
+          "producto": "Succinil-CoA y CO2",
+          "cofactores": "NAD+ → NADH + H+; consume CoA-SH",
+          "nota": "Descarboxilación oxidativa. Paso alejado del equilibrio (irreversible)."
+        },
+        {
+          "n": 5,
+          "sustrato": "Succinil-CoA",
+          "enzima": "Succinil-CoA sintetasa",
+          "producto": "Succinato y CoA libre",
+          "cofactores": "GDP + Pi → GTP",
+          "nota": "Fosforilación a nivel de sustrato; la energía se conserva como GTP."
+        },
+        {
+          "n": 6,
+          "sustrato": "Succinato",
+          "enzima": "Succinato deshidrogenasa (flavoproteína con FAD)",
+          "producto": "Fumarato (trans)",
+          "cofactores": "FAD+ → FADH2",
+          "nota": "Oxidación del succinato."
+        },
+        {
+          "n": 7,
+          "sustrato": "Fumarato",
+          "enzima": "Fumarasa",
+          "producto": "L-malato",
+          "cofactores": "H2O (agua añadida al doble enlace)",
+          "nota": "Hidratación del doble enlace del fumarato."
+        },
+        {
+          "n": 8,
+          "sustrato": "L-malato",
+          "enzima": "Malato deshidrogenasa",
+          "producto": "Oxalacetato (OAA)",
+          "cofactores": "NAD+ → NADH + H+",
+          "nota": "Oxidación que completa el ciclo y regenera el OAA."
+        }
+      ],
+      "regulacion": [
+        "Cuatro reacciones alejadas del equilibrio (irreversibles): piruvato deshidrogenasa, citrato sintasa, isocitrato deshidrogenasa y α-cetoglutarato deshidrogenasa",
+        "Puntos de control más relevantes: complejo PDH e isocitrato deshidrogenasa (IDH)",
+        "Citrato sintasa y α-cetoglutarato deshidrogenasa se regulan sobre todo en hígado y procesos biosintéticos",
+        "Alta relación NADH/NAD+ mitocondrial inhibe alostéricamente IDH y PDH; alta relación NAD+ las activa",
+        "Altos niveles de ATP inhiben IDH y PDH; altos niveles de ADP las activan"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "descarboxilacion-oxidativa-piruvato",
+          "via": "acetil-CoA"
+        },
+        {
+          "ruta_id": "anaplerosis-piruvato-carboxilasa",
+          "via": "oxalacetato"
+        },
+        {
+          "ruta_id": "cadena-transportadora-fosforilacion-oxidativa",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "glucolisis",
+          "via": "citrato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "anaplerosis-piruvato-carboxilasa",
+      "nombre": "Anaplerosis: carboxilación del piruvato a oxalacetato",
+      "localizacion": "Mitocondria (enzima piruvato carboxilasa)",
+      "resumen": "Reacciones que aportan al ciclo de Krebs intermediarios distintos de acetil-CoA para mantener su actividad (anaplerosis). La principal es la carboxilación del piruvato a oxalacetato. Lo opuesto, la eliminación de intermediarios para biosíntesis, se llama cataplerosis.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Piruvato",
+          "enzima": "Piruvato carboxilasa",
+          "producto": "Oxalacetato (OAA)",
+          "cofactores": "ATP → ADP + Pi",
+          "nota": "Carboxilación del piruvato a OAA; hidroliza un ATP."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-krebs",
+          "via": "oxalacetato"
+        },
+        {
+          "ruta_id": "descarboxilacion-oxidativa-piruvato",
+          "via": "piruvato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "cadena-transportadora-fosforilacion-oxidativa",
+      "nombre": "Cadena transportadora de electrones y fosforilación oxidativa",
+      "localizacion": "Mitocondria (membrana interna)",
+      "resumen": "Etapa final de la degradación aerobia del piruvato: junto con la descarboxilación oxidativa y el ciclo de Krebs, oxida el piruvato hasta CO2 y H2O. Reoxida el NADH y FADH2 producidos. El texto solo la menciona y no la desarrolla. Se asocian 2,5 ATP por cada NADH y 1,5 ATP por cada FADH2.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "NADH",
+          "enzima": "",
+          "producto": "NAD+ regenerado; ATP por fosforilación oxidativa",
+          "cofactores": "NADH → NAD+",
+          "nota": "Reoxida el NADH de la descarboxilación oxidativa y del ciclo de Krebs. Cada NADH + H+ da 2,5 ATP."
+        },
+        {
+          "n": 2,
+          "sustrato": "FADH2",
+          "enzima": "",
+          "producto": "FAD+ regenerado; ATP por fosforilación oxidativa",
+          "cofactores": "FADH2 → FAD+",
+          "nota": "Cada FADH2 da 1,5 ATP."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "ciclo-krebs",
+          "via": "NADH"
+        },
+        {
+          "ruta_id": "descarboxilacion-oxidativa-piruvato",
+          "via": "NADH"
+        }
+      ],
+      "enfermedades": []
+    }
+  ]
+}

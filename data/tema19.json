@@ -1,0 +1,775 @@
+{
+  "tema": 19,
+  "titulo": "Metabolismo. Biosíntesis y degradación de los nucleótidos",
+  "rutas": [
+    {
+      "id": "purinas-de-novo-imp",
+      "nombre": "Síntesis de novo del anillo de purina (IMP)",
+      "localizacion": "No especificado en el texto",
+      "resumen": "Construye el anillo purínico sobre ribosa-5-fosfato en 11 pasos hasta IMP, precursor común de AMP y GMP. El texto indica 5 ATP en la introducción y 6 ATP en la ecuación neta.",
+      "balance": "Ribosa-5-fosfato + 2 Glutamina + Glicina + Aspartato + 2 N10-formiltetrahidrofolato + 6 ATP + CO2 → IMP + 2 Glutamato + Fumarato + 6 ADP + 6 Pi + 2 THF + PPi",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ribosa-5-fosfato + ATP",
+          "enzima": "PRPP sintetasa (ribosa fosfato pirofosfoquinasa)",
+          "producto": "PRPP (5-fosforribosil-1-pirofosfato)",
+          "cofactores": "ATP (aporta pirofosfato)",
+          "nota": "Transfiere pirofosfato al C1 de la ribosa. Ribosa-5-fosfato procede de la vía de las pentosas fosfato."
+        },
+        {
+          "n": 2,
+          "sustrato": "PRPP + glutamina",
+          "enzima": "Glutamina-PRPP amidotransferasa",
+          "producto": "PRA (5-fosforribosilamina)",
+          "cofactores": "",
+          "nota": "Desplaza pirofosfato. Introduce el primer grupo nitrogenado; paso clave y muy regulado."
+        },
+        {
+          "n": 3,
+          "sustrato": "PRA + glicina",
+          "enzima": "GAR sintetasa (glicinamida ribonucleótido sintetasa)",
+          "producto": "GAR (glicinamida ribonucleótido)",
+          "cofactores": "ATP",
+          "nota": "Aporta dos átomos de carbono y un nitrógeno al esqueleto."
+        },
+        {
+          "n": 4,
+          "sustrato": "GAR",
+          "enzima": "GAR transformilasa",
+          "producto": "FGAR (formil-glicinamida ribonucleótido)",
+          "cofactores": "N10-formiltetrahidrofolato (donador de formilo)",
+          "nota": "Añade un carbono al esqueleto."
+        },
+        {
+          "n": 5,
+          "sustrato": "FGAR + glutamina",
+          "enzima": "FGAM sintetasa (formilglutaminaamida ribonucleótido sintetasa)",
+          "producto": "FGAM (formilglutaminaamida ribonucleótido)",
+          "cofactores": "ATP",
+          "nota": "Incorpora un nuevo grupo amino desde glutamina."
+        },
+        {
+          "n": 6,
+          "sustrato": "FGAM",
+          "enzima": "AIR sintasa",
+          "producto": "AIR (5-aminoimidazol ribonucleótido)",
+          "cofactores": "",
+          "nota": "Reacción de ciclización; se forma el primer anillo (imidazol)."
+        },
+        {
+          "n": 7,
+          "sustrato": "AIR + CO2",
+          "enzima": "AIR carboxilasa (enzima única o bifuncional según organismo)",
+          "producto": "CAIR (carboxi-aminoimidazol ribonucleótido)",
+          "cofactores": "",
+          "nota": "Añade grupo carboxilo (-COOH) que aporta un carbono al anillo."
+        },
+        {
+          "n": 8,
+          "sustrato": "CAIR + aspartato",
+          "enzima": "SAICAR sintetasa (succinilaminoimidazol carboxamida ribonucleótido sintetasa)",
+          "producto": "SAICAR (succinilaminoimidazol carboxamida ribonucleótido)",
+          "cofactores": "ATP",
+          "nota": "Incorpora nuevo grupo nitrogenado del aspartato."
+        },
+        {
+          "n": 9,
+          "sustrato": "SAICAR",
+          "enzima": "Adenilosuccinato liasa",
+          "producto": "AICAR (aminoimidazol carboxamida ribonucleótido) + fumarato",
+          "cofactores": "",
+          "nota": "Libera el succinilo como fumarato. Reacción análoga a una posterior en la síntesis de AMP."
+        },
+        {
+          "n": 10,
+          "sustrato": "AICAR",
+          "enzima": "AICAR transformilasa",
+          "producto": "FAICAR (formil-aminoimidazol carboxamida ribonucleótido)",
+          "cofactores": "N10-formiltetrahidrofolato (donador de formilo)",
+          "nota": "El formilo se convertirá en un carbono del segundo anillo."
+        },
+        {
+          "n": 11,
+          "sustrato": "FAICAR",
+          "enzima": "IMP ciclohidrolasa",
+          "producto": "IMP (monofosfato de inosina)",
+          "cofactores": "",
+          "nota": "Cierra el segundo anillo. IMP contiene hipoxantina unida a ribosa-5-fosfato."
+        }
+      ],
+      "regulacion": [
+        "Glutamina-PRPP amidotransferasa (paso 2): inhibida por retroalimentación negativa por IMP, AMP y GMP; activada por PRPP"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "imp-a-amp-y-gmp",
+          "via": "IMP"
+        },
+        {
+          "ruta_id": "pirimidinas-de-novo-ump",
+          "via": "PRPP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "imp-a-amp-y-gmp",
+      "nombre": "Conversión de IMP a AMP y GMP",
+      "localizacion": "No especificado en el texto",
+      "resumen": "IMP se convierte en AMP (vía SAMP) o en GMP (vía XMP). Para equilibrar el consumo energético entre ambas vías se usa GTP en la rama AMP.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "IMP + aspartato",
+          "enzima": "Adenilosuccinato sintetasa",
+          "producto": "SAMP (succiniladenosín monofosfato, adenilosuccinato)",
+          "cofactores": "GTP (se hidroliza a GDP y Pi)",
+          "nota": "Añade grupo amino al C6 de hipoxantina. Usa GTP, no ATP, para equilibrar el consumo energético entre vías."
+        },
+        {
+          "n": 2,
+          "sustrato": "SAMP",
+          "enzima": "Adenilosuccinato liasa",
+          "producto": "AMP + fumarato",
+          "cofactores": "",
+          "nota": "Escinde el grupo succinilo como fumarato (intermedio del ciclo de Krebs)."
+        },
+        {
+          "n": 3,
+          "sustrato": "IMP",
+          "enzima": "IMP deshidrogenasa",
+          "producto": "XMP (xantina monofosfato)",
+          "cofactores": "NAD+ (se reduce a NADH) y H2O",
+          "nota": "Oxida el grupo amino de hipoxantina y introduce un oxígeno en la posición 2 (cetona), formando base tipo xantina."
+        },
+        {
+          "n": 4,
+          "sustrato": "XMP + glutamina + ATP",
+          "enzima": "GMP sintetasa",
+          "producto": "GMP (guanosín monofosfato) + glutamato + AMP + PPi",
+          "cofactores": "ATP (se hidroliza a AMP y PPi)",
+          "nota": "La glutamina dona su grupo amino a la posición 2 de la xantina, transformándola en guanina."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "purinas-de-novo-imp",
+          "via": "IMP"
+        },
+        {
+          "ruta_id": "degradacion-purinas",
+          "via": "AMP y GMP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "degradacion-purinas",
+      "nombre": "Degradación de purinas (AMP, GMP e IMP) a ácido úrico",
+      "localizacion": "No especificado en el texto",
+      "resumen": "El ácido úrico es el producto final del catabolismo de purinas en humanos y debe excretarse. Los pasos 1-5 siguen la rama AMP y los pasos 6-9 la rama GMP; ambas convergen en xantina y ácido úrico. IMP también puede degradarse a ácido úrico, ribosa y fosfato.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "AMP",
+          "enzima": "5'-nucleotidasa",
+          "producto": "Adenosina",
+          "cofactores": "",
+          "nota": "Elimina el grupo fosfato; genera un nucleósido."
+        },
+        {
+          "n": 2,
+          "sustrato": "Adenosina",
+          "enzima": "Adenosina desaminasa (ADA)",
+          "producto": "Inosina",
+          "cofactores": "",
+          "nota": "Elimina el grupo amino de la adenina, que pasa a hipoxantina (base de la inosina)."
+        },
+        {
+          "n": 3,
+          "sustrato": "Inosina",
+          "enzima": "Nucleósido fosforilasa de purinas (PNP)",
+          "producto": "Hipoxantina + ribosa-1-fosfato",
+          "cofactores": "",
+          "nota": "Fosfólisis: rompe el enlace entre ribosa y base."
+        },
+        {
+          "n": 4,
+          "sustrato": "Hipoxantina",
+          "enzima": "Xantina oxidasa (XO)",
+          "producto": "Xantina",
+          "cofactores": "O2 (aceptor de electrones)",
+          "nota": "Oxidación con oxígeno molecular como aceptor."
+        },
+        {
+          "n": 5,
+          "sustrato": "Xantina",
+          "enzima": "Xantina oxidasa (XO)",
+          "producto": "Ácido úrico",
+          "cofactores": "",
+          "nota": "Producto final de la degradación de purinas en humanos. Paso común con la degradación de GMP."
+        },
+        {
+          "n": 6,
+          "sustrato": "GMP",
+          "enzima": "5'-nucleotidasa",
+          "producto": "Guanosina",
+          "cofactores": "",
+          "nota": "Desfosforilación, igual que en AMP."
+        },
+        {
+          "n": 7,
+          "sustrato": "Guanosina",
+          "enzima": "Nucleósido fosforilasa de purinas (PNP)",
+          "producto": "Guanina + ribosa-1-fosfato",
+          "cofactores": "",
+          "nota": "Separa la base guanina de la ribosa-1-fosfato."
+        },
+        {
+          "n": 8,
+          "sustrato": "Guanina",
+          "enzima": "Guanina desaminasa",
+          "producto": "Xantina",
+          "cofactores": "",
+          "nota": "Elimina un grupo amino."
+        },
+        {
+          "n": 9,
+          "sustrato": "Xantina",
+          "enzima": "Xantina oxidasa (XO)",
+          "producto": "Ácido úrico",
+          "cofactores": "",
+          "nota": "Mismo paso que el 5; la xantina procede de hipoxantina o de guanina."
+        }
+      ],
+      "regulacion": [
+        "El texto indica que el control renal del urato es complejo; no detalla reguladores enzimáticos de esta ruta"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "imp-a-amp-y-gmp",
+          "via": "AMP y GMP"
+        },
+        {
+          "ruta_id": "purinas-de-novo-imp",
+          "via": "IMP"
+        }
+      ],
+      "enfermedades": [
+        "Gota (enfermedad de los ricos): altas concentraciones de ácido úrico por consumo alto de azúcar, carne y alcohol; dolor por precipitación de cristales de urato sódico en articulaciones y dermis",
+        "Hiperuricemia: puede deberse a disminución de la filtración o de la secreción de urato",
+        "Concentración de urato mayor en hombres, tiende a aumentar con la edad y suele ser alta en personas obesas y de grupos socioeconómicos altos"
+      ]
+    },
+    {
+      "id": "pirimidinas-de-novo-ump",
+      "nombre": "Síntesis de novo de pirimidinas (UMP)",
+      "localizacion": "Citosol; la reacción de dihidroorotato deshidrogenasa ocurre en la membrana mitocondrial interna",
+      "resumen": "A diferencia de las purinas, primero se fabrica la base pirimidínica y después se añade el azúcar. La vía produce UMP, precursor de todos los nucleótidos de pirimidina.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glutamina + CO2 + ATP",
+          "enzima": "Carbamoil fosfato sintetasa II (CPS II)",
+          "producto": "Carbamoil fosfato",
+          "cofactores": "ATP",
+          "nota": "Etapa limitante y regulada de la vía; ocurre en el citosol."
+        },
+        {
+          "n": 2,
+          "sustrato": "Carbamoil fosfato + aspartato",
+          "enzima": "Aspartato transcarbamoilasa",
+          "producto": "Carbamoil aspartato",
+          "cofactores": "",
+          "nota": "Marca el inicio de la construcción del anillo pirimidínico de seis miembros."
+        },
+        {
+          "n": 3,
+          "sustrato": "Carbamoil aspartato",
+          "enzima": "Dihidroorotasa",
+          "producto": "Dihidroorotato",
+          "cofactores": "",
+          "nota": "Cierre del anillo por deshidratación intramolecular; libera H2O."
+        },
+        {
+          "n": 4,
+          "sustrato": "Dihidroorotato",
+          "enzima": "Dihidroorotato deshidrogenasa (DHODH)",
+          "producto": "Orotato",
+          "cofactores": "Ubiquinona (se reduce)",
+          "nota": "Ocurre en la membrana mitocondrial interna, excepción frente al resto de reacciones (citosol). Forma el anillo aromático."
+        },
+        {
+          "n": 5,
+          "sustrato": "Orotato + PRPP",
+          "enzima": "Orotato fosforribosiltransferasa",
+          "producto": "OMP (orotidina-5'-monofosfato) + pirofosfato",
+          "cofactores": "PRPP",
+          "nota": "El pirofosfato liberado se hidroliza rápidamente, impulsando la reacción."
+        },
+        {
+          "n": 6,
+          "sustrato": "OMP",
+          "enzima": "OMP descarboxilasa",
+          "producto": "UMP (uridina monofosfato) + CO2",
+          "cofactores": "",
+          "nota": "Descarboxilación; UMP es precursor de CTP y TTP."
+        }
+      ],
+      "regulacion": [
+        "CPS II (paso 1): inhibida por UTP y activada por PRPP"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "ump-a-utp-ctp",
+          "via": "UMP"
+        },
+        {
+          "ruta_id": "degradacion-pirimidinas-uracilo-citosina",
+          "via": "UMP"
+        },
+        {
+          "ruta_id": "purinas-de-novo-imp",
+          "via": "PRPP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "ump-a-utp-ctp",
+      "nombre": "Conversión de UMP a UTP y CTP",
+      "localizacion": "No especificado en el texto",
+      "resumen": "UMP se fosforila a UDP y UTP; UTP se convierte en CTP por aminación con glutamina.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "UMP",
+          "enzima": "UMP quinasa (uridilato quinasa)",
+          "producto": "UDP",
+          "cofactores": "ATP (cede un fosfato, pasa a ADP)",
+          "nota": "Transfiere un grupo fosfato desde ATP al UMP."
+        },
+        {
+          "n": 2,
+          "sustrato": "UDP",
+          "enzima": "Nucleósido difosfato quinasa (NDK)",
+          "producto": "UTP",
+          "cofactores": "ATP (pasa a ADP)",
+          "nota": "Fosforila UDP con otro ATP."
+        },
+        {
+          "n": 3,
+          "sustrato": "UTP",
+          "enzima": "CTP sintetasa",
+          "producto": "CTP (citosina trifosfato)",
+          "cofactores": "Glutamina (dona grupo amino) y ATP",
+          "nota": "Adición de grupo amino en la posición 4 del anillo de uracilo."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "pirimidinas-de-novo-ump",
+          "via": "UMP"
+        },
+        {
+          "ruta_id": "ump-a-dttp",
+          "via": "UDP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "formacion-desoxirribonucleotidos",
+      "nombre": "Formación de desoxirribonucleótidos (ribonucleótido reductasa)",
+      "localizacion": "No especificado en el texto",
+      "resumen": "Los desoxirribonucleótidos de A, G, C y U se forman por reducción directa del 2'-hidroxilo de los ribonucleótidos difosfato. La enzima se regenera por tiorredoxina reductasa.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ribonucleótidos difosfato (ADP, GDP, CDP, UDP)",
+          "enzima": "Ribonucleótido reductasa (RNR)",
+          "producto": "Desoxirribonucleótidos difosfato (dADP, dGDP, dCDP, dUDP) + H2O",
+          "cofactores": "Par de residuos de cisteína de la enzima (se oxidan a cistina)",
+          "nota": "El grupo hidroxilo se libera como agua."
+        },
+        {
+          "n": 2,
+          "sustrato": "Enzima RNR oxidada (disulfuro)",
+          "enzima": "Tiorredoxina reductasa",
+          "producto": "Enzima RNR activa",
+          "cofactores": "NADPH + H+ (pasa a NADP+)",
+          "nota": "Reduce el disulfuro para generar enzima activa."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "ump-a-dttp",
+          "via": "dUDP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "ump-a-dttp",
+      "nombre": "Síntesis de dTTP desde UMP",
+      "localizacion": "No especificado en el texto",
+      "resumen": "Tras el primer paso común con CTP, dUDP se convierte en dUMP y luego en dTMP por metilación, y finalmente en dTTP. dTTP se usa exclusivamente en la síntesis de ADN.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "UDP",
+          "enzima": "Ribonucleótido reductasa (RNR)",
+          "producto": "dUDP (desoxiuridina difosfato)",
+          "cofactores": "Ver ruta formación de desoxirribonucleótidos",
+          "nota": "Convierte ribosa en desoxirribosa. Paso compartido con la síntesis de CTP en la fase inicial."
+        },
+        {
+          "n": 2,
+          "sustrato": "dUDP + ATP",
+          "enzima": "Nucleótido difosfocinasa (NDK)",
+          "producto": "dUTP",
+          "cofactores": "ATP (pasa a ADP)",
+          "nota": "Se gasta un ATP y se libera un ADP."
+        },
+        {
+          "n": 3,
+          "sustrato": "dUTP",
+          "enzima": "dUTPasa",
+          "producto": "dUMP + pirofosfato",
+          "cofactores": "",
+          "nota": "Hidrólisis que libera un resto pirofosfato."
+        },
+        {
+          "n": 4,
+          "sustrato": "dUMP",
+          "enzima": "Timidilato sintasa",
+          "producto": "dTMP (desoxitimidina monofosfato)",
+          "cofactores": "N5,N10-metilentetrahidrofolato (donador de metilo; derivado del ácido fólico)",
+          "nota": "Transfiere un grupo metilo."
+        },
+        {
+          "n": 5,
+          "sustrato": "dTMP + ATP",
+          "enzima": "Timidilato quinasa (TMP quinasa)",
+          "producto": "dTDP (desoxitimidina difosfato)",
+          "cofactores": "ATP (pasa a ADP)",
+          "nota": "Fosforilación en el primero de dos pasos consecutivos."
+        },
+        {
+          "n": 6,
+          "sustrato": "dTDP + ATP",
+          "enzima": "Nucleósido difosfato quinasa (NDK)",
+          "producto": "dTTP (desoxitimidina trifosfato)",
+          "cofactores": "ATP (pasa a ADP)",
+          "nota": "dTTP se usa exclusivamente en síntesis de ADN, nunca en ARN."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "formacion-desoxirribonucleotidos",
+          "via": "dUDP"
+        },
+        {
+          "ruta_id": "degradacion-timina",
+          "via": "dTMP"
+        },
+        {
+          "ruta_id": "ump-a-utp-ctp",
+          "via": "UDP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "degradacion-pirimidinas-uracilo-citosina",
+      "nombre": "Degradación de citosina y uracilo (CMP, UMP)",
+      "localizacion": "No especificado en el texto",
+      "resumen": "CMP y UMP se degradan a β-alanina, CO2 y amonio. Los productos son solubles y no tóxicos, y no precipitan como el ácido úrico.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "CMP y UMP",
+          "enzima": "5'-nucleotidasa",
+          "producto": "Citidina y uridina (nucleósidos)",
+          "cofactores": "",
+          "nota": "Elimina el grupo fosfato."
+        },
+        {
+          "n": 2,
+          "sustrato": "Citosina",
+          "enzima": "Citosina desaminasa",
+          "producto": "Uracilo",
+          "cofactores": "",
+          "nota": "Elimina el grupo amino de la base."
+        },
+        {
+          "n": 3,
+          "sustrato": "Uridina (o uracilo procedente de citosina)",
+          "enzima": "Uridina fosforilasa",
+          "producto": "Uracilo + azúcar",
+          "cofactores": "",
+          "nota": "Separa la base del azúcar."
+        },
+        {
+          "n": 4,
+          "sustrato": "Uracilo",
+          "enzima": "Dihidropirimidina deshidrogenasa (DPD)",
+          "producto": "Dihidrouracilo",
+          "cofactores": "",
+          "nota": "Reducción de la base libre."
+        },
+        {
+          "n": 5,
+          "sustrato": "Dihidrouracilo",
+          "enzima": "Dihidropirimidinasa",
+          "producto": "N-carbamoil-β-alanina (3-ureidopropionato)",
+          "cofactores": "",
+          "nota": "Abre el anillo."
+        },
+        {
+          "n": 6,
+          "sustrato": "N-carbamoil-β-alanina",
+          "enzima": "β-ureidopropionasa",
+          "producto": "β-alanina + CO2 + NH4+",
+          "cofactores": "",
+          "nota": "El amonio generado puede seguir el ciclo de la urea."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "pirimidinas-de-novo-ump",
+          "via": "UMP"
+        },
+        {
+          "ruta_id": "degradacion-timina",
+          "via": "dTMP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "degradacion-timina",
+      "nombre": "Degradación de dTMP (timina)",
+      "localizacion": "No especificado en el texto",
+      "resumen": "dTMP se degrada a timina, que se reduce y abre su anillo hasta β-aminoisobutirato, CO2 y amonio.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "dTMP",
+          "enzima": "5'-nucleotidasa",
+          "producto": "Desoxitimidina",
+          "cofactores": "",
+          "nota": "Desfosforilación a nucleósido con base timina."
+        },
+        {
+          "n": 2,
+          "sustrato": "Desoxitimidina",
+          "enzima": "Timidina fosforilasa",
+          "producto": "Timina + desoxirribosa-1-fosfato",
+          "cofactores": "",
+          "nota": "Fosforólisis."
+        },
+        {
+          "n": 3,
+          "sustrato": "Timina",
+          "enzima": "Dihidropirimidina deshidrogenasa (DPD)",
+          "producto": "Dihidrotimina",
+          "cofactores": "",
+          "nota": "Reacción similar a la del uracilo."
+        },
+        {
+          "n": 4,
+          "sustrato": "Dihidrotimina",
+          "enzima": "Dihidropirimidinasa",
+          "producto": "N-carbamoil-β-aminoisobutirato",
+          "cofactores": "",
+          "nota": "Abre el anillo."
+        },
+        {
+          "n": 5,
+          "sustrato": "N-carbamoil-β-aminoisobutirato",
+          "enzima": "β-ureidopropionasa",
+          "producto": "β-aminoisobutirato + CO2 + NH4+",
+          "cofactores": "",
+          "nota": "El amonio generado puede seguir el ciclo de la urea."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "ump-a-dttp",
+          "via": "dTMP"
+        },
+        {
+          "ruta_id": "degradacion-pirimidinas-uracilo-citosina",
+          "via": "dTMP"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "sintesis-hemo",
+      "nombre": "Síntesis del grupo hemo",
+      "localizacion": "Parcialmente en mitocondria (matriz) y en citoplasma",
+      "resumen": "Se sintetiza en ocho pasos a partir de succinil-CoA y glicina hasta protoporfirina IX y su unión con Fe2+. El grupo hemo es una estructura porfirínica formada por protoporfirina IX y hierro unido covalentemente al anillo pirrólico.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Succinil-CoA + glicina",
+          "enzima": "ALA sintasa (ALAS)",
+          "producto": "ALA (ácido δ-aminolevulínico) + CO2 + CoA",
+          "cofactores": "Piridoxal fosfato (PLP)",
+          "nota": "Paso inicial y limitante; ocurre en la matriz mitocondrial. Retroinhibido negativamente por hemo."
+        },
+        {
+          "n": 2,
+          "sustrato": "2 ALA",
+          "enzima": "ALA deshidratasa (ALAD)",
+          "producto": "Porfobilinógeno (PBG) + H2O",
+          "cofactores": "",
+          "nota": "Ocurre en el citosol. Sensible a plomo, que puede inhibirla y causar anemia."
+        },
+        {
+          "n": 3,
+          "sustrato": "4 PBG + H2O",
+          "enzima": "PBG desaminasa (PBGD)",
+          "producto": "Hidroximetilbilano (HMB) + 4 grupos amino liberados",
+          "cofactores": "H2O",
+          "nota": "Ensambla cuatro PBG en cadena lineal (estructura tetrapirrólica)."
+        },
+        {
+          "n": 4,
+          "sustrato": "HMB",
+          "enzima": "Uroporfirinógeno III sintasa (UROS)",
+          "producto": "Uroporfirinógeno III + H2O",
+          "cofactores": "",
+          "nota": "Cierra el anillo e introduce la asimetría fundamental para la síntesis de hemo."
+        },
+        {
+          "n": 5,
+          "sustrato": "Uroporfirinógeno III",
+          "enzima": "Uroporfirinógeno descarboxilasa (UROD)",
+          "producto": "Coproporfirinógeno III",
+          "cofactores": "",
+          "nota": "Elimina los grupos carboxilo (-COOH) de las cadenas laterales; más hidrofóbico, permite el reingreso a la mitocondria."
+        },
+        {
+          "n": 6,
+          "sustrato": "Coproporfirinógeno III",
+          "enzima": "Coproporfirinógeno oxidasa (CPO)",
+          "producto": "Protoporfirinógeno IX",
+          "cofactores": "",
+          "nota": "Ocurre en la mitocondria. Elimina dos grupos propionato; precursor inmediato del anillo porfirínico aromático."
+        },
+        {
+          "n": 7,
+          "sustrato": "Protoporfirinógeno IX",
+          "enzima": "Protoporfirinógeno oxidasa (PPO)",
+          "producto": "Protoporfirina IX",
+          "cofactores": "",
+          "nota": "Oxidación con formación de dobles enlaces conjugados; estructura aromática y plana capaz de unir un ion metálico."
+        },
+        {
+          "n": 8,
+          "sustrato": "Protoporfirina IX + Fe2+",
+          "enzima": "Ferroquelatasa (FC)",
+          "producto": "Grupo hemo",
+          "cofactores": "Fe2+",
+          "nota": "Introduce hierro ferroso en el centro. Sensible a inhibición por plomo (Pb2+)."
+        }
+      ],
+      "regulacion": [
+        "ALA sintasa (paso 1): retroinhibición negativa por el grupo hemo"
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "degradacion-hemo",
+          "via": "grupo hemo"
+        }
+      ],
+      "enfermedades": [
+        "Plomo (Pb2+): puede inhibir ALA deshidratasa, causando anemia, y ferroquelatasa"
+      ]
+    },
+    {
+      "id": "degradacion-hemo",
+      "nombre": "Degradación del grupo hemo a bilirrubina y urobilinoides",
+      "localizacion": "Macrófagos del sistema mononuclear fagocítico en bazo, hígado y médula ósea; pasos 3-5 en hepatocito y vía biliar; paso 6 en intestino",
+      "resumen": "El hemo se transforma en biliverdina y bilirrubina no conjugada, que se transporta unida a albúmina al hígado, se conjuga con ácido glucurónico y se excreta en la bilis. En el intestino, las bacterias la convierten en urobilinógeno y sus derivados, eliminando el hierro y excretando los restos porfirínicos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Grupo hemo (Fe2+-protoporfirina IX)",
+          "enzima": "Hemo oxigenasa",
+          "producto": "Biliverdina + Fe3+ + CO",
+          "cofactores": "NADPH (se gasta)",
+          "nota": "Apertura oxidativa del anillo porfirínico. Única reacción del organismo que produce CO endógeno. Biliverdina es un pigmento verde."
+        },
+        {
+          "n": 2,
+          "sustrato": "Biliverdina",
+          "enzima": "Biliverdina reductasa",
+          "producto": "Bilirrubina no conjugada (indirecta)",
+          "cofactores": "",
+          "nota": "Pigmento amarillo, lipofílico; necesita transportador para circular."
+        },
+        {
+          "n": 3,
+          "sustrato": "Bilirrubina no conjugada",
+          "enzima": "Albúmina plasmática (transporte, no enzima)",
+          "producto": "Bilirrubina unida a albúmina, captada por el hepatocito",
+          "cofactores": "",
+          "nota": "Unión fuerte a albúmina; impide atravesar barreras celulares libremente y protege de su toxicidad."
+        },
+        {
+          "n": 4,
+          "sustrato": "Bilirrubina no conjugada",
+          "enzima": "UDP-glucuronil transferasa (UGT1A1)",
+          "producto": "Bilirrubina conjugada (hidrosoluble)",
+          "cofactores": "2 moléculas de ácido glucurónico",
+          "nota": "Conjugación con dos ácidos glucurónicos; puede secretarse activamente a la bilis."
+        },
+        {
+          "n": 5,
+          "sustrato": "Bilirrubina conjugada",
+          "enzima": "MRP2 (transportador dependiente de ATP)",
+          "producto": "Bilirrubina conjugada en bilis, hacia intestino delgado",
+          "cofactores": "ATP",
+          "nota": "Transporte a través de la membrana canalicular del hepatocito."
+        },
+        {
+          "n": 6,
+          "sustrato": "Bilirrubina conjugada",
+          "enzima": "Bacterias intestinales (enzima no especificada en el texto)",
+          "producto": "Urobilinógeno (incoloro); parte reabsorbida, parte oxidada a estercobilina y pequeña parte a urobilina",
+          "cofactores": "",
+          "nota": "Ciclo enterohepático. Estercobilina da color marrón a heces; urobilina da color amarillo a la orina."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-hemo",
+          "via": "grupo hemo"
+        }
+      ],
+      "enfermedades": []
+    }
+  ]
+}

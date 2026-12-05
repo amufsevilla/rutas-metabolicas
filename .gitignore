@@ -1,0 +1,6 @@
+documentos/
+tests/__pycache__/
+tmp/
+*.log
+.claude/
+node_modules/

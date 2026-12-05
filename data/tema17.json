@@ -1,0 +1,1127 @@
+{
+  "tema": 17,
+  "titulo": "Metabolismo de los lípidos",
+  "rutas": [
+    {
+      "id": "activacion-acidos-grasos",
+      "nombre": "Activación de ácidos grasos y lanzadera de carnitina",
+      "localizacion": "Citosol (activación); membrana mitocondrial externa e interna (lanzadera de carnitina)",
+      "resumen": "Los ácidos grasos se activan a acil-CoA con consumo de ATP. Los de cadena larga entran en la mitocondria por la lanzadera de carnitina; los de cadena corta y media cruzan las membranas por difusión y se activan en la mitocondria.",
+      "balance": "Ácido graso + CoA + ATP → acil-CoA (enlace tioéster de alta energía)",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido graso + CoA",
+          "enzima": "Acil-CoA sintetasa grasa (tiocinasa)",
+          "producto": "Acil-CoA",
+          "cofactores": "ATP",
+          "nota": "Pasa por un intermedio aciladenilato (grupo carboxilo + ATP) antes de transferir el grupo acilo a la CoA."
+        },
+        {
+          "n": 2,
+          "sustrato": "Acil-CoA (cadena larga) + carnitina",
+          "enzima": "Carnitina palmitoiltransferasa I (CPT-I)",
+          "producto": "Acilcarnitina",
+          "cofactores": "",
+          "nota": "Ubicada en la membrana mitocondrial externa. Evita que la CoA atraviese la membrana mitocondrial."
+        },
+        {
+          "n": 3,
+          "sustrato": "Acilcarnitina",
+          "enzima": "Translocasa (acilcarnitina)",
+          "producto": "Acilcarnitina transferida a la mitocondria; carnitina libre en sentido opuesto",
+          "cofactores": "",
+          "nota": "Transportador de la membrana interna mitocondrial. Mecanismo antiportador: carnitina libre y acilcarnitina se mueven en direcciones opuestas."
+        },
+        {
+          "n": 4,
+          "sustrato": "Acilcarnitina (mitocondria)",
+          "enzima": "Carnitina palmitoiltransferasa II (CPT-II)",
+          "producto": "Acil-CoA + carnitina libre",
+          "cofactores": "",
+          "nota": "Regenera la acil-CoA en la mitocondria, liberando carnitina libre."
+        }
+      ],
+      "regulacion": [
+        "Malonil-CoA (hígado) inhibe la carnitina aciltransferasa I; su concentración aumenta tras ingesta abundante de glúcidos, inhibiendo la lanzadera e impidiendo la β-oxidación."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "acil-CoA"
+        },
+        {
+          "ruta_id": "carboxilacion-acetil-coa-acc",
+          "via": "malonil-CoA"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "beta-oxidacion-mitocondrial",
+      "nombre": "β-oxidación mitocondrial de ácidos grasos",
+      "localizacion": "Matriz mitocondrial (complejo proteico trifuncional asociado a la membrana mitocondrial interna para cadenas de 12 a 20 C)",
+      "resumen": "Degradación de acil-CoA de dos en dos carbonos mediante cuatro reacciones repetidas. Cada vuelta produce acetil-CoA (que entra en el ciclo de Krebs), FADH2 y NADH, y un acil-CoA dos carbonos más corto.",
+      "balance": "Acil-CoA(n C) + FAD + NAD⁺ + H₂O + CoA → acil-CoA(n−2 C) + acetil-CoA + FADH₂ + NADH",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acil-CoA saturado",
+          "enzima": "Acil-CoA deshidrogenasa (tres isoformas, cada una para un intervalo de longitud de cadena)",
+          "producto": "trans-Δ2-enoil-CoA",
+          "cofactores": "FAD⁺ (grupo prostético) → FADH₂",
+          "nota": "Oxidación que elimina H (electrones al FAD). Se forma un doble enlace trans entre C alfa y C beta."
+        },
+        {
+          "n": 2,
+          "sustrato": "trans-Δ2-enoil-CoA",
+          "enzima": "Enoil-CoA hidratasa",
+          "producto": "Hidroxiacil-CoA (L-3-hidroxiacil-CoA)",
+          "cofactores": "H₂O",
+          "nota": "Se consume agua y se pierde el doble enlace (se añaden H y OH). Para cadenas de 12 a 20 C esta reacción y las dos siguientes las cataliza la proteína trifuncional (TFP); para cadenas de 12 C o menos, un conjunto de cuatro enzimas solubles de la matriz."
+        },
+        {
+          "n": 3,
+          "sustrato": "L-3-hidroxiacil-CoA",
+          "enzima": "L-hidroxiacil-CoA deshidrogenasa",
+          "producto": "β-cetoacil-CoA",
+          "cofactores": "NAD⁺ → NADH",
+          "nota": "Oxidación del carbono que porta el grupo hidroxilo, que pasa a cetona."
+        },
+        {
+          "n": 4,
+          "sustrato": "β-cetoacil-CoA + CoA libre",
+          "enzima": "Tiolasa (tiólisis)",
+          "producto": "Acetil-CoA + acil-CoA con dos carbonos menos",
+          "cofactores": "CoA",
+          "nota": "El acetil-CoA entra en el ciclo de Krebs (ATP y CO₂). El acil-CoA restante sigue en la β-oxidación. El texto indica 2 ATP por FADH₂ y 3 ATP por NADH vía cadena transportadora."
+        }
+      ],
+      "regulacion": [
+        "Disponibilidad de sustrato: hormonas que hidrolizan triacilgliceroles en adipocitos los movilizan hacia los tejidos que los necesitan.",
+        "Malonil-CoA (hígado) inhibe la carnitina aciltransferasa I.",
+        "Relación NADH/NAD⁺ alta inhibe la β-hidroxiacil-CoA deshidrogenasa (el producto NADH la inhibe).",
+        "Concentración alta de acetil-CoA inhibe la tiolasa.",
+        "Regulación genética: los PPAR (factor de transcripción) intervienen en la β-oxidación.",
+        "Regulación genética: el factor de transcripción KREB se activa por glucagón y activa el catabolismo lipídico."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "activacion-acidos-grasos",
+          "via": "acil-CoA"
+        },
+        {
+          "ruta_id": "cetogenesis",
+          "via": "acetil-CoA"
+        },
+        {
+          "ruta_id": "oxidacion-acidos-grasos-insaturados",
+          "via": "enoil-CoA cis-Δ3"
+        },
+        {
+          "ruta_id": "oxidacion-acidos-grasos-cadena-impar",
+          "via": "propionil-CoA"
+        },
+        {
+          "ruta_id": "oxidacion-peroxisomal-acidos-grasos-muy-largos",
+          "via": "acil-CoA de cadena corta"
+        },
+        {
+          "ruta_id": "alfa-oxidacion-acido-fitanico",
+          "via": "pristanoil-CoA"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "oxidacion-peroxisomal-acidos-grasos-muy-largos",
+      "nombre": "Oxidación peroxisomal de ácidos grasos de cadena muy larga",
+      "localizacion": "Peroxisoma",
+      "resumen": "Los ácidos grasos de más de 20 C se acortan en el peroxisoma hasta una longitud que permite continuar la oxidación en la mitocondria. El sistema pierde gran parte de la energía, en forma de calor, porque no dispone de cadena transportadora de electrones ni de ATP sintasa.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido graso de cadena muy larga (> 20 C)",
+          "enzima": "No especificada en el texto (sistema de oxidación peroxisomal)",
+          "producto": "Ácido graso acortado",
+          "cofactores": "FAD (produce FADH₂)",
+          "nota": "Acortamiento hasta una longitud suficientemente corta para seguir en la mitocondria."
+        },
+        {
+          "n": 2,
+          "sustrato": "FADH₂",
+          "enzima": "No especificada en el texto",
+          "producto": "H₂O₂ (peróxido de hidrógeno)",
+          "cofactores": "O₂",
+          "nota": "El FADH₂ no cede electrones a la cadena respiratoria, sino al oxígeno. El H₂O₂ es degradado por la catalasa."
+        },
+        {
+          "n": 3,
+          "sustrato": "Ácido graso acortado (longitud corta)",
+          "enzima": "β-oxidación mitocondrial",
+          "producto": "Acetil-CoA y NADH/FADH₂ (vía mitocondrial)",
+          "cofactores": "",
+          "nota": "Continúa la degradación en la mitocondria. Véase la ruta beta-oxidacion-mitocondrial."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "acil-CoA de cadena corta"
+        }
+      ],
+      "enfermedades": [
+        "Síndrome de Zellweger: defectos en la importación de enzimas a los peroxisomas; trastorno multiorgánico grave que conduce a la muerte; acumulación de ácidos grasos de cadena muy larga en tejido neuronal por incapacidad de recambiarlos."
+      ]
+    },
+    {
+      "id": "oxidacion-acidos-grasos-insaturados",
+      "nombre": "Oxidación de ácidos grasos insaturados (MUFA y PUFA)",
+      "localizacion": "Mitocondria (matriz)",
+      "resumen": "Los dobles enlaces cis de los ácidos grasos insaturados no son compatibles con la β-oxidación. Una enoil-CoA isomerasa reubica el doble enlace a la posición y configuración correctas (cis-Δ3 a trans-Δ2), tras lo cual la β-oxidación continúa de forma normal, pero se omite una oxidación y se produce menos poder reductor.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acil-CoA insaturado",
+          "enzima": "Enzimas de la β-oxidación",
+          "producto": "Acil-CoA con doble enlace cis en posición no β",
+          "cofactores": "",
+          "nota": "Los ciclos se suceden normalmente hasta llegar al doble enlace. En MUFA, el doble enlace está entre C beta y C gamma (no entre alfa y beta, en cis). En PUFA, el primer doble enlace está entre C beta y C gamma."
+        },
+        {
+          "n": 2,
+          "sustrato": "Enoil-CoA con doble enlace cis-Δ3",
+          "enzima": "Enoil-CoA isomerasa",
+          "producto": "trans-Δ2-enoil-CoA",
+          "cofactores": "",
+          "nota": "Isomeriza el doble enlace de cis-3 a trans-2, la posición y configuración necesarias para la β-oxidación. Actúa igual en MUFA y PUFA."
+        },
+        {
+          "n": 3,
+          "sustrato": "trans-Δ2-enoil-CoA",
+          "enzima": "Enzimas de la β-oxidación (hidratasa, deshidrogenasa y tiolasa)",
+          "producto": "Acetil-CoA y acil-CoA acortado",
+          "cofactores": "",
+          "nota": "Se omite la primera oxidación (paso de la acil-CoA deshidrogenasa), por lo que se produce menos poder reductor. El texto indica FADH₂ en el apartado y 'un NADH menos' en el desarrollo."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "trans-Δ2-enoil-CoA"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "oxidacion-acidos-grasos-cadena-impar",
+      "nombre": "Oxidación de ácidos grasos de cadena impar (propionil-CoA a succinil-CoA)",
+      "localizacion": "Mitocondria (β-oxidación) y compartimento mitocondrial para la vía del propionil-CoA",
+      "resumen": "La β-oxidación de cadena impar produce, en el último ciclo, propionil-CoA además de acetil-CoA. El propionil-CoA se convierte en succinil-CoA, intermediario del ciclo de Krebs, mediante carboxilación y dos reacciones de reordenamiento dependientes de biotina y vitamina B12.",
+      "balance": "Propionil-CoA + HCO₃⁻ + ATP → metilmalonil-CoA + ADP + Pi",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido graso de cadena impar",
+          "enzima": "β-oxidación",
+          "producto": "Acetil-CoA y propionil-CoA",
+          "cofactores": "",
+          "nota": "En el último ciclo, el compuesto de 5 C se rompe en acetil-CoA (2 C) y propionil-CoA (3 C)."
+        },
+        {
+          "n": 2,
+          "sustrato": "Propionil-CoA + bicarbonato",
+          "enzima": "Propionil-CoA carboxilasa",
+          "producto": "Metilmalonil-CoA",
+          "cofactores": "ATP, biotina",
+          "nota": "Consume ATP para añadir un C procedente del bicarbonato. Dependiente de biotina."
+        },
+        {
+          "n": 3,
+          "sustrato": "Metilmalonil-CoA (forma D)",
+          "enzima": "Metilmalonil-CoA epimerasa",
+          "producto": "Metilmalonil-CoA (forma L)",
+          "cofactores": "",
+          "nota": "La siguiente enzima solo reconoce la forma L."
+        },
+        {
+          "n": 4,
+          "sustrato": "Metilmalonil-CoA (forma L)",
+          "enzima": "Metilmalonil-CoA mutasa",
+          "producto": "Succinil-CoA",
+          "cofactores": "Vitamina B₁₂",
+          "nota": "Reordena los electrones con ayuda de la vitamina B12. El succinil-CoA se incorpora al ciclo de Krebs para obtener energía."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "propionil-CoA"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "alfa-oxidacion-acido-fitanico",
+      "nombre": "α-oxidación de ácidos grasos de cadena ramificada (ácido fitánico)",
+      "localizacion": "Peroxisoma",
+      "resumen": "Degrada ácidos grasos con un grupo metilo en C3 (β), como el ácido fitánico, eliminando un carbono para que el metilo quede en C alfa. Produce CO₂ y pristanoil-CoA, que entra en la β-oxidación peroxisomal, dando acetil-CoA, propionil-CoA e isobutiril-CoA.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido fitánico + CoA",
+          "enzima": "No especificada en el texto (activación)",
+          "producto": "Fitanoil-CoA",
+          "cofactores": "",
+          "nota": "Activación del ácido fitánico a su derivado CoA."
+        },
+        {
+          "n": 2,
+          "sustrato": "Fitanoil-CoA",
+          "enzima": "Fitanoil-CoA hidroxilasa (dioxigenasa)",
+          "producto": "2-hidroxifitanoil-CoA",
+          "cofactores": "Fe²⁺ y ascorbato; O₂",
+          "nota": "Mutación en esta enzima causa la enfermedad de Refsum."
+        },
+        {
+          "n": 3,
+          "sustrato": "2-hidroxifitanoil-CoA",
+          "enzima": "Liasa",
+          "producto": "Pristanal + formil-CoA",
+          "cofactores": "",
+          "nota": "El formil-CoA se metaboliza a CO₂."
+        },
+        {
+          "n": 4,
+          "sustrato": "Pristanal",
+          "enzima": "Aldehído deshidrogenasa",
+          "producto": "Pristanoil-CoA (ácido pristánico activado)",
+          "cofactores": "",
+          "nota": "El pristanal se oxida a ácido pristánico, que se activa a pristanoil-CoA."
+        },
+        {
+          "n": 5,
+          "sustrato": "Pristanoil-CoA",
+          "enzima": "β-oxidación peroxisomal",
+          "producto": "Acetil-CoA, propionil-CoA e isobutiril-CoA",
+          "cofactores": "",
+          "nota": "Si hay otra ramificación en un carbono β, se repite el mismo proceso."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "pristanoil-CoA (acortado a β-oxidación)"
+        }
+      ],
+      "enfermedades": [
+        "Enfermedad de Refsum: trastorno neurológico raro; acumulación de ácido fitánico en tejido nervioso por mutación en la fitanoil-CoA hidroxilasa."
+      ]
+    },
+    {
+      "id": "lipolisis",
+      "nombre": "Lipólisis en tejido adiposo",
+      "localizacion": "Tejido adiposo (adipocitos)",
+      "resumen": "Hidrólisis de los triacilgliceroles almacenados en los adipocitos, que moviliza los lípidos hacia los tejidos que los necesitan. Está controlada por mecanismos hormonales. El texto no describe sus pasos bioquímicos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Triacilgliceroles almacenados en los adipocitos",
+          "enzima": "Lipasas (sin especificar en el texto)",
+          "producto": "Lípidos liberados del adipocito",
+          "cofactores": "",
+          "nota": "Hidrólisis controlada por mecanismos hormonales (insulina, glucagón, adrenalina y cortisol). El texto no describe sus pasos bioquímicos."
+        },
+        {
+          "n": 2,
+          "sustrato": "Lípidos liberados del adipocito",
+          "enzima": "",
+          "producto": "Lípidos movilizados hacia los tejidos que los necesitan",
+          "cofactores": "",
+          "nota": "Las hormonas que hidrolizan los triacilgliceroles determinan la disponibilidad de sustrato para la β-oxidación."
+        }
+      ],
+      "regulacion": [
+        "Controlada por insulina, glucagón, adrenalina y cortisol.",
+        "Las hormonas que hidrolizan triacilgliceroles en los adipocitos determinan la disponibilidad de sustrato para la β-oxidación."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "ácidos grasos liberados"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "cetogenesis",
+      "nombre": "Cetogénesis hepática",
+      "localizacion": "Hígado (mitocondria hepática)",
+      "resumen": "Vía para regenerar CoA libre a partir de un exceso de acetil-CoA. Produce tres cuerpos cetónicos hidrosolubles: acetoacetato, β-hidroxibutirato y acetona. El hígado los exporta; no los utiliza como fuente de energía.",
+      "balance": "2 acetil-CoA → acetoacetato + 2 CoA (CoA regenerada)",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "2 acetil-CoA",
+          "enzima": "Tiolasa",
+          "producto": "Acetoacetil-CoA + CoA",
+          "cofactores": "",
+          "nota": "Condensación de dos acetil-CoA; libera una molécula de CoA."
+        },
+        {
+          "n": 2,
+          "sustrato": "Acetoacetil-CoA + acetil-CoA",
+          "enzima": "HMG-CoA sintasa (enzima clave y reguladora de la cetogénesis)",
+          "producto": "Hidroximetilglutaril-CoA (HMG-CoA)",
+          "cofactores": "",
+          "nota": "Condensación con un tercer acetil-CoA."
+        },
+        {
+          "n": 3,
+          "sustrato": "HMG-CoA",
+          "enzima": "HMG-CoA liasa",
+          "producto": "Acetoacetato (primer cuerpo cetónico) + acetil-CoA",
+          "cofactores": "",
+          "nota": "Ocurre en las mitocondrias. Se pierde un acetil-CoA de la molécula de HMG-CoA."
+        },
+        {
+          "n": 4,
+          "sustrato": "Acetoacetato",
+          "enzima": "D-β-hidroxibutirato deshidrogenasa",
+          "producto": "β-hidroxibutirato + NAD⁺",
+          "cofactores": "NADH (reductor; la reacción depende de la relación NADH/NAD⁺ mitocondrial)",
+          "nota": "Parte del acetoacetato se reduce consumiendo un NADH."
+        },
+        {
+          "n": 5,
+          "sustrato": "Acetoacetato (parte restante)",
+          "enzima": "Descarboxilación espontánea",
+          "producto": "Acetona + CO₂",
+          "cofactores": "",
+          "nota": "El CO₂ se excreta por la respiración. La acetona generalmente se exhala."
+        }
+      ],
+      "regulacion": [
+        "HMG-CoA sintasa: enzima clave y reguladora de la cetogénesis.",
+        "La reducción de acetoacetato a β-hidroxibutirato depende de la relación NADH/NAD⁺ mitocondrial."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "beta-oxidacion-mitocondrial",
+          "via": "acetil-CoA"
+        },
+        {
+          "ruta_id": "catabolismo-cuerpos-cetonicos",
+          "via": "acetoacetato y β-hidroxibutirato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "catabolismo-cuerpos-cetonicos",
+      "nombre": "Catabolismo de los cuerpos cetónicos",
+      "localizacion": "Tejidos extrahepáticos (el hígado no los utiliza, solo los exporta)",
+      "resumen": "El acetoacetato y el β-hidroxibutirato se reconvierten en acetil-CoA para obtener energía en tejidos extrahepáticos. La acetona, con menor aporte energético, se exhala o puede usarse en algunos tejidos.",
+      "balance": "β-hidroxibutirato + NAD⁺ + succinil-CoA + CoA → 2 acetil-CoA + NADH + succinato",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "β-hidroxibutirato + NAD⁺",
+          "enzima": "D-β-hidroxibutirato deshidrogenasa",
+          "producto": "Acetoacetato + NADH",
+          "cofactores": "NAD⁺",
+          "nota": "Misma reacción que en el hígado, en sentido inverso. El NADH va a la cadena transportadora de electrones y genera ATP por fosforilación oxidativa."
+        },
+        {
+          "n": 2,
+          "sustrato": "Acetoacetato + CoA",
+          "enzima": "Cetoacil-CoA transferasa (presente en todos los tejidos excepto el hígado)",
+          "producto": "Acetoacetil-CoA + succinato",
+          "cofactores": "CoA (procedente del succinato del ciclo de Krebs, según el texto)",
+          "nota": "Activa el acetoacetato a acetoacetil-CoA."
+        },
+        {
+          "n": 3,
+          "sustrato": "Acetoacetil-CoA",
+          "enzima": "Tiolasa",
+          "producto": "2 acetil-CoA",
+          "cofactores": "",
+          "nota": "Los acetil-CoA entran en el ciclo de Krebs para obtener energía."
+        },
+        {
+          "n": 4,
+          "sustrato": "Acetona",
+          "enzima": "No especificada en el texto",
+          "producto": "Acetil-CoA",
+          "cofactores": "",
+          "nota": "Solo algunos tejidos la usan. Produce un único acetil-CoA: menos energética que el resto de cuerpos cetónicos. Es tóxica en grandes cantidades y su volatilidad da olor característico al aliento."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "cetogenesis",
+          "via": "acetoacetato y β-hidroxibutirato"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "carboxilacion-acetil-coa-acc",
+      "nombre": "Etapa preparatoria de la lipogénesis: carboxilación de acetil-CoA a malonil-CoA",
+      "localizacion": "Citosol (ACC1, lipogénesis); mitocondria (ACC2, regula la oxidación de ácidos grasos)",
+      "resumen": "Primera etapa de la biosíntesis de ácidos grasos: la acetil-CoA carboxilasa (ACC), dependiente de biotina, convierte acetil-CoA en malonil-CoA, precursor clave de la cadena creciente. Es el punto de control principal de la lipogénesis.",
+      "balance": "Acetil-CoA + CO₂ + ATP → malonil-CoA + ADP + Pi",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Biotina (unida a la ACC)",
+          "enzima": "Acetil-CoA carboxilasa (ACC1)",
+          "producto": "Biotina carboxilada",
+          "cofactores": "ATP, biotina",
+          "nota": "Carboxilación de la biotina, en la que interviene el ATP. La ACC1 se sintetiza como protómero inactivo; cada protómero contiene una biotina y un sitio alostérico para citrato o palmitoil-CoA."
+        },
+        {
+          "n": 2,
+          "sustrato": "Biotina carboxilada + acetil-CoA",
+          "enzima": "Acetil-CoA carboxilasa (ACC1)",
+          "producto": "Malonil-CoA + biotina libre",
+          "cofactores": "",
+          "nota": "Transfiere el grupo carboxilo a la acetil-CoA liberando el complejo enzima-biotina libre."
+        }
+      ],
+      "regulacion": [
+        "Citrato o isocitrato: induce la polimerización de los protómeros, forma activa de la enzima.",
+        "Palmitoil-CoA: inhibe la polimerización al unirse al mismo sitio alostérico.",
+        "Fosforilación por PKA (estimulada por glucagón y adrenalina): inhibe la ACC. Con glucemia baja se libera glucagón y no se inicia la biosíntesis de ácidos grasos.",
+        "Desfosforilación (estimulada por insulina): activa la ACC. Con glucemia alta se libera insulina."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-palmitato-acido-graso-sintasa",
+          "via": "malonil-CoA"
+        },
+        {
+          "ruta_id": "activacion-acidos-grasos",
+          "via": "malonil-CoA (inhibe la lanzadera de carnitina)"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "sintesis-palmitato-acido-graso-sintasa",
+      "nombre": "Síntesis de palmitato por la ácido graso sintasa",
+      "localizacion": "Citosol",
+      "resumen": "La ácido graso sintasa, un dímero con siete actividades enzimáticas y una proteína portadora de acilos (ACP), construye palmitato (16 C) añadiendo dos carbonos por ciclo a partir de malonil-CoA. Es la inversa conceptual de la β-oxidación: usa NADPH, ACP y malonil-CoA de tres carbonos.",
+      "balance": "8 acetil-CoA + 14 NADPH + 14 H⁺ + 7 ATP → palmitato + 8 CoA-SH + 7 ADP + 7 Pi + 14 NADP⁺ + 6 H₂O",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acetil-CoA + grupo cisteína (Cys-SH)",
+          "enzima": "Acetiltransacilasa",
+          "producto": "Acetilo unido a Cys-SH (cebado inicial)",
+          "cofactores": "",
+          "nota": "Cebado inicial del grupo cisteína."
+        },
+        {
+          "n": 2,
+          "sustrato": "Malonil-CoA",
+          "enzima": "Malonil transacilasa",
+          "producto": "Malonilo unido al –SH de la panteteína de la ACP de la otra subunidad",
+          "cofactores": "",
+          "nota": "Transfiere el malonilo a la ACP."
+        },
+        {
+          "n": 3,
+          "sustrato": "Grupo acetilo + residuo malonilo",
+          "enzima": "3-cetoacilo sintasa (enzima condensante)",
+          "producto": "Complejo 3-cetoacilo-enzima",
+          "cofactores": "",
+          "nota": "Libera CO₂ y un residuo de cisteína (libre en la cadena 1)."
+        },
+        {
+          "n": 4,
+          "sustrato": "3-cetoacilo-enzima",
+          "enzima": "No especificada en el texto (secuencia reducción, deshidratación, reducción)",
+          "producto": "Acilo saturado-enzima",
+          "cofactores": "2 NADPH; genera H₂O",
+          "nota": "Gasta en total dos moléculas de NADPH."
+        },
+        {
+          "n": 5,
+          "sustrato": "Acilo de la panteteína-SH + nuevo malonil-CoA",
+          "enzima": "Acetiltransacilasa (desplaza el acilo a una cisteína libre)",
+          "producto": "Nuevo ciclo de condensación; cadena que crece 2 C por ciclo",
+          "cofactores": "Malonil-CoA",
+          "nota": "La secuencia se repite durante 6 ciclos más (7 ciclos en total)."
+        },
+        {
+          "n": 6,
+          "sustrato": "Cadena acilo de 16 C",
+          "enzima": "Tioesterasa",
+          "producto": "Palmitato libre + sitios –SH libres",
+          "cofactores": "",
+          "nota": "Se libera el palmitato del complejo enzimático."
+        }
+      ],
+      "regulacion": [
+        "La formación de malonil-CoA está completamente controlada por la ACC.",
+        "La insulina activa la ACC (vía desfosforilación); el malonil-CoA inhibe la degradación de ácidos grasos."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "carboxilacion-acetil-coa-acc",
+          "via": "malonil-CoA"
+        },
+        {
+          "ruta_id": "lanzadera-malato",
+          "via": "acetil-CoA citosólico"
+        },
+        {
+          "ruta_id": "via-pentosas-fosfato-nadph",
+          "via": "NADPH"
+        },
+        {
+          "ruta_id": "elongacion-acidos-grasos",
+          "via": "palmitato"
+        },
+        {
+          "ruta_id": "sintesis-triacilgliceroles",
+          "via": "ácidos grasos"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "lanzadera-malato",
+      "nombre": "Lanzadera de malato (transferencia de acetil-CoA mitocondrial al citosol)",
+      "localizacion": "Mitocondria y citosol",
+      "resumen": "La acetil-CoA generada en la mitocondria no atraviesa la membrana interna. Se transfiere al citosol como citrato, que la citrato liasa desdobla en acetil-CoA y oxalacetato. El malato devuelto al citosol genera además parte del NADPH de la lipogénesis.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Piruvato (glucólisis)",
+          "enzima": "No especificada en el texto (descarboxilación)",
+          "producto": "Acetil-CoA mitocondrial",
+          "cofactores": "",
+          "nota": "Se descarboxila en la mitocondria."
+        },
+        {
+          "n": 2,
+          "sustrato": "Acetil-CoA + oxalacetato",
+          "enzima": "No especificada en el texto (ciclo TCA)",
+          "producto": "Citrato",
+          "cofactores": "",
+          "nota": "Reacción dentro del ciclo de los ácidos tricarboxílicos."
+        },
+        {
+          "n": 3,
+          "sustrato": "Citrato (mitocondria)",
+          "enzima": "Cotransportador bidireccional malato-citrato (antiportador)",
+          "producto": "Citrato en el citosol; malato en la mitocondria",
+          "cofactores": "",
+          "nota": "Intercambio de una molécula de citrato por una de malato."
+        },
+        {
+          "n": 4,
+          "sustrato": "Citrato + CoA",
+          "enzima": "Citrato liasa",
+          "producto": "Acetil-CoA citosólico + oxalacetato",
+          "cofactores": "ATP, CoA",
+          "nota": "Deja la acetil-CoA disponible para la carboxilación a malonil-CoA y la síntesis de ácidos grasos."
+        },
+        {
+          "n": 5,
+          "sustrato": "Malato (citosol)",
+          "enzima": "Enzima málica",
+          "producto": "Piruvato + CO₂ + NADPH",
+          "cofactores": "NADP⁺ → NADPH",
+          "nota": "Descarboxilación dependiente de NADP⁺. Parte del NADPH de la lipogénesis procede de esta reacción."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-palmitato-acido-graso-sintasa",
+          "via": "acetil-CoA citosólico"
+        },
+        {
+          "ruta_id": "via-pentosas-fosfato-nadph",
+          "via": "NADPH"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "via-pentosas-fosfato-nadph",
+      "nombre": "Vía de las pentosas fosfato (suministro de NADPH para la lipogénesis)",
+      "localizacion": "No especificada en el texto",
+      "resumen": "Vía ligada al metabolismo de la glucosa que es el principal suministrador del NADPH requerido en la lipogénesis. El texto no describe sus reacciones.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glucosa (metabolismo de la glucosa)",
+          "enzima": "",
+          "producto": "NADPH",
+          "cofactores": "",
+          "nota": "Principal suministrador del NADPH requerido en la lipogénesis. El texto no describe sus reacciones."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-palmitato-acido-graso-sintasa",
+          "via": "NADPH"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "elongacion-acidos-grasos",
+      "nombre": "Elongación de ácidos grasos más allá del palmitato",
+      "localizacion": "Retículo endoplásmico",
+      "resumen": "El palmitato se alarga por adición de fragmentos de dos carbonos derivados de malonil-CoA, mediante la ácido graso elongasa, complejo multienzimático análogo a la ácido graso sintasa pero con los acilos unidos a CoA en lugar de ACP. En el cerebro, los ácidos grasos de cadena muy larga (22-24 C) se sintetizan para la mielinización, como esfingolípidos.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Acil-CoA saturado de 10 o más C o insaturado + malonil-CoA",
+          "enzima": "Ácido graso elongasa (citosólica)",
+          "producto": "3-cetoacil-CoA (cadena +2 C)",
+          "cofactores": "Malonil-CoA",
+          "nota": "Condensación con malonil-CoA. Los sustratos son ácidos grasos saturados de 10 o más C y los insaturados."
+        },
+        {
+          "n": 2,
+          "sustrato": "3-cetoacil-CoA",
+          "enzima": "Ácido graso elongasa",
+          "producto": "Acil-CoA elongado",
+          "cofactores": "No especificado en el texto (en la ácido graso sintasa: NADPH)",
+          "nota": "Reducción, deshidratación y reducción: los cuatro pasos son los mismos que en la biosíntesis del palmitato, con CoA en lugar de ACP."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "desaturacion-acidos-grasos",
+          "via": "acil-CoA elongado insaturado"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "desaturacion-acidos-grasos",
+      "nombre": "Desaturación de ácidos grasos (síntesis de mono y poliinsaturados)",
+      "localizacion": "Retículo endoplásmico",
+      "resumen": "El sistema de desaturación introduce dobles enlaces en los ácidos grasos. La desaturasa humana no puede introducirlos más allá del carbono 9, por lo que los ácidos graso ω-3 y ω-6 (o sus precursores, como el ácido linoleico y el linolénico) deben obtenerse de la dieta.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido graso (acil-CoA)",
+          "enzima": "Sistema de desaturación (desaturasa)",
+          "producto": "Ácido graso con doble enlace adicional",
+          "cofactores": "O₂ molecular, NADH, citocromo b5",
+          "nota": "No puede introducir dobles enlaces más allá del carbono 9. Los ácidos linoleico y linolénico son esenciales y se obtienen de la dieta."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "formacion-acido-araquidonico",
+          "via": "ácido linoleico"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "sintesis-triacilgliceroles",
+      "nombre": "Síntesis de triacilgliceroles (TAG)",
+      "localizacion": "Hígado y tejido adiposo; retículo endoplásmico liso (DAG hepático)",
+      "resumen": "Los ácidos grasos endógenos o de la dieta se almacenan y transportan como triacilgliceroles, que se forman por acilación sucesiva de glicerol-3-fosfato. El DAG de la vía del retículo contiene sobre todo ácidos grasos saturados y monoinsaturados.",
+      "balance": "Glicerol-3-fosfato + 3 acil-CoA → triacilglicerol + 3 CoA-SH + Pi",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Glicerol-3-fosfato + acil-CoA",
+          "enzima": "Glicerol-3-fosfato aciltransferasa (GPAT)",
+          "producto": "Ácido lisofosfatídico",
+          "cofactores": "Acil-CoA",
+          "nota": "Fuente de glicerol-3-fosfato: en el hígado, el glicerol (es la base de la estructura del ácido fosfatídico); en el tejido adiposo, la glucosa, porque no hay glicerol cinasa."
+        },
+        {
+          "n": 2,
+          "sustrato": "Ácido lisofosfatídico + acil-CoA",
+          "enzima": "Acilglicerol aciltransferasa (AGPAT2)",
+          "producto": "Ácido fosfatídico",
+          "cofactores": "Acil-CoA",
+          "nota": "Segunda acilación."
+        },
+        {
+          "n": 3,
+          "sustrato": "Ácido fosfatídico",
+          "enzima": "Fosfatasa de ácido fosfatídico (PAP)",
+          "producto": "Diacilglicerol (DAG)",
+          "cofactores": "",
+          "nota": "Desfosforilación. El DAG de esta vía se encuentra en el retículo endoplásmico liso."
+        },
+        {
+          "n": 4,
+          "sustrato": "Diacilglicerol + acil-CoA",
+          "enzima": "Diacilglicerol aciltransferasa (DGAT)",
+          "producto": "Triacilglicerol (TAG)",
+          "cofactores": "Acil-CoA",
+          "nota": "Tercera acilación. El DAG citoplasmático suele contener ácidos grasos derivados del fosfatidilinositol."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-palmitato-acido-graso-sintasa",
+          "via": "ácidos grasos"
+        },
+        {
+          "ruta_id": "exportacion-vldl-lpl",
+          "via": "TAG"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "exportacion-vldl-lpl",
+      "nombre": "Exportación hepática de TAG como VLDL y lipólisis por lipoproteína lipasa",
+      "localizacion": "Hígado (retículo endoplásmico liso) y torrente sanguíneo; músculo esquelético (LPL)",
+      "resumen": "Los TAG hepáticos se almacenan solo transitoriamente y se exportan en lipoproteínas de muy baja densidad (VLDL) con colesterol, fosfolípidos y apolipoproteínas. En sangre, la lipoproteína lipasa actúa sobre las VLDL, sobre todo en el músculo esquelético.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Triacilgliceroles hepáticos + colesterol + fosfolípidos + apolipoproteínas",
+          "enzima": "No especificada en el texto",
+          "producto": "VLDL exportadas",
+          "cofactores": "",
+          "nota": "El hígado es el único que puede descargar los TAG almacenados en forma de complejos lipoproteicos."
+        },
+        {
+          "n": 2,
+          "sustrato": "VLDL en el torrente sanguíneo",
+          "enzima": "Lipoproteína lipasa (LPL)",
+          "producto": "Productos de hidrólisis de las VLDL",
+          "cofactores": "",
+          "nota": "Se activa principalmente en el músculo esquelético por sus contracciones o por estimulación adrenérgica."
+        }
+      ],
+      "regulacion": [
+        "La LPL se activa principalmente en el músculo esquelético por contracciones o estimulación adrenérgica."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "sintesis-triacilgliceroles",
+          "via": "TAG"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "formacion-acido-araquidonico",
+      "nombre": "Formación de ácido araquidónico a partir de ácido linoleico",
+      "localizacion": "Retículo endoplásmico (elongación y desaturación)",
+      "resumen": "Los eicosanoides (20 C) derivan mayoritariamente del ácido araquidónico, que se sintetiza a partir del ácido linoleico esencial (18 C, 2 dobles enlaces) mediante activación, una desaturación, una elongación, una segunda desaturación y la hidrólisis del CoA. Los eicosanoides regulan la respuesta inflamatoria, el tono de la musculatura lisa, la presión sanguínea, el broncotono y el ciclo vigilia-sueño, y actúan como hormonas locales de vida media muy corta.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido linoleico (18 C, 2 dobles enlaces) + CoA",
+          "enzima": "Acil-CoA sintetasa",
+          "producto": "Linoleico-CoA",
+          "cofactores": "ATP",
+          "nota": "Activación del ácido graso esencial con consumo de ATP."
+        },
+        {
+          "n": 2,
+          "sustrato": "Linoleico-CoA",
+          "enzima": "Desaturasa",
+          "producto": "Primer doble enlace nuevo (carbono 6)",
+          "cofactores": "O₂, NADH, citocromo b5",
+          "nota": "No se pueden formar dobles enlaces más allá del carbono 10. La unión al CoA permite a las enzimas reconocer el sustrato."
+        },
+        {
+          "n": 3,
+          "sustrato": "Acil-CoA insaturado (18 C)",
+          "enzima": "Ácido graso elongasa",
+          "producto": "Acil-CoA de 20 C con 3 insaturaciones (en posiciones 8, 11 y 14)",
+          "cofactores": "Malonil-CoA",
+          "nota": "Condensación con malonil-CoA por los cuatro pasos de la biosíntesis del palmitato. Al condensarse en el extremo carboxilo, los dobles enlaces pasan de 6, 9 y 12 a 8, 11 y 14."
+        },
+        {
+          "n": 4,
+          "sustrato": "Acil-CoA de 20 C con 3 insaturaciones",
+          "enzima": "Desaturasa",
+          "producto": "Acil-CoA de 20 C con 4 dobles enlaces",
+          "cofactores": "O₂, NADH, citocromo b5",
+          "nota": "Desaturación para obtener el último doble enlace."
+        },
+        {
+          "n": 5,
+          "sustrato": "Araquidonil-CoA",
+          "enzima": "No especificada en el texto (hidrólisis)",
+          "producto": "Ácido araquidónico (20 C, 4 dobles enlaces)",
+          "cofactores": "H₂O",
+          "nota": "Hidrólisis del CoA."
+        }
+      ],
+      "regulacion": [
+        "Requiere ácidos grasos esenciales de la dieta (ácido linoleico); la dieta influye mucho en la formación de eicosanoides."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "desaturacion-acidos-grasos",
+          "via": "ácido linoleico"
+        },
+        {
+          "ruta_id": "liberacion-acido-araquidonico-pla2",
+          "via": "ácido araquidónico"
+        },
+        {
+          "ruta_id": "liberacion-acido-araquidonico-plc",
+          "via": "ácido araquidónico"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "liberacion-acido-araquidonico-pla2",
+      "nombre": "Liberación de ácido araquidónico por fosfolipasa A2 (vía de la proteína G)",
+      "localizacion": "No especificada en el texto (fosfolípidos de membrana)",
+      "resumen": "Un estímulo activa un receptor asociado a proteína G, que activa la fosfolipasa A2. Esta enzima corta el ácido graso de la posición 2 de la fosfatidilcolina y libera ácido araquidónico.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Estímulo + receptor asociado o dependiente de proteína G",
+          "enzima": "Proteína G (activada por el receptor)",
+          "producto": "Proteína G activa",
+          "cofactores": "",
+          "nota": "La llegada del estímulo activa la proteína G."
+        },
+        {
+          "n": 2,
+          "sustrato": "Fosfatidilcolina (ácido graso en posición 2)",
+          "enzima": "Fosfolipasa A2",
+          "producto": "Ácido araquidónico",
+          "cofactores": "",
+          "nota": "La fosfolipasa A2 es activada por la proteína G y corta el ácido graso de la posición 2."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "biosintesis-prostaglandinas",
+          "via": "ácido araquidónico"
+        },
+        {
+          "ruta_id": "via-lipooxigenasa-leucotrienos",
+          "via": "ácido araquidónico"
+        },
+        {
+          "ruta_id": "via-citocromo-p450-epoxidos",
+          "via": "ácido araquidónico"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "liberacion-acido-araquidonico-plc",
+      "nombre": "Liberación de ácido araquidónico por fosfolipasa C (vía del fosfatidilinositol bifosfato)",
+      "localizacion": "No especificada en el texto (fosfolípidos de membrana)",
+      "resumen": "Alternativa a la vía de la fosfolipasa A2: la fosfolipasa C corta el fosfatidilinositol bifosfato, y el diacilglicerol resultante da ácido araquidónico por acción de una fosfolipasa A2.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Fosfatidilinositol bifosfato",
+          "enzima": "Fosfolipasa C",
+          "producto": "Inositol trifosfato + diacilglicerol",
+          "cofactores": "",
+          "nota": "Corta la cabeza polar del fosfatidilinositol bifosfato."
+        },
+        {
+          "n": 2,
+          "sustrato": "Diacilglicerol",
+          "enzima": "Fosfolipasa A2",
+          "producto": "Ácido araquidónico",
+          "cofactores": "",
+          "nota": "Libera el ácido araquidónico del diacilglicerol."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "biosintesis-prostaglandinas",
+          "via": "ácido araquidónico"
+        },
+        {
+          "ruta_id": "via-lipooxigenasa-leucotrienos",
+          "via": "ácido araquidónico"
+        },
+        {
+          "ruta_id": "via-citocromo-p450-epoxidos",
+          "via": "ácido araquidónico"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "biosintesis-prostaglandinas",
+      "nombre": "Biosíntesis de prostaglandinas (vía de la ciclo-oxigenasa)",
+      "localizacion": "No especificada en el texto (ciclo-oxigenasas COX1 y COX2)",
+      "resumen": "La ciclo-oxigenasa convierte el ácido araquidónico lineal en PGH₂ mediante la adición de dos moléculas de O₂, con formación de un anillo. La PGH₂ es precursora de todas las prostaglandinas y de los tromboxanos. COX1 es constitutiva (mucosa gástrica); COX2 es inducible y participa en la inflamación.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido araquidónico",
+          "enzima": "Ciclo-oxigenasa (COX), actividad ciclo-oxigenasa",
+          "producto": "Estructura cíclica del ácido araquidónico",
+          "cofactores": "O₂ (dos moléculas)",
+          "nota": "Cicla la estructura lineal del ácido araquidónico mediante la adición de dos moléculas de oxígeno."
+        },
+        {
+          "n": 2,
+          "sustrato": "Intermediario cíclico peroxidado",
+          "enzima": "Ciclo-oxigenasa (actividad peroxidasa)",
+          "producto": "PGH₂",
+          "cofactores": "O₂",
+          "nota": "Una molécula de O₂ va al extremo y la otra al carbono 15, donde produce una peroxidación; después un átomo de oxígeno se elimina. PGH₂ es precursora de todas las prostaglandinas y tromboxanos."
+        },
+        {
+          "n": 3,
+          "sustrato": "PGH₂",
+          "enzima": "No especificada en el texto (modificaciones de la PGH₂)",
+          "producto": "PGF2, PGI2, PGE2, PGD2, PGJ2",
+          "cofactores": "",
+          "nota": "PGF2: vasoconstricción, broncoconstricción y contracción del músculo liso. PGI2, PGE2 y PGD2: regulan AMPc, fiebre, vasodilatación arterial y disminución de la agregación plaquetaria y linfocitaria. PGJ2 (serie D): antiinflamatoria."
+        }
+      ],
+      "regulacion": [
+        "COX1: regulación constitutiva; forma prostaglandinas que regulan la mucosa gástrica.",
+        "COX2: inducible; interviene en la inflamación. Ibuprofeno y aspirina actúan inhibiéndola."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "biosintesis-tromboxanos",
+          "via": "PGH₂"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "biosintesis-tromboxanos",
+      "nombre": "Biosíntesis de tromboxanos (ruta cíclica)",
+      "localizacion": "Plaquetas",
+      "resumen": "Los tromboxanos derivan de PGH₂ por acción de la tromboxano A₂ sintetasa. El TXA₂ es el primero y de él derivan los demás; tiene estructura cíclica (anillo de cinco o seis miembros). Estimulan la agregación plaquetaria y la vasoconstricción, y son inhibidos por las prostaciclinas.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "PGH₂",
+          "enzima": "Tromboxano A₂ sintetasa",
+          "producto": "Tromboxano A₂ (TXA₂)",
+          "cofactores": "",
+          "nota": "El TXA₂ tiene estructura cíclica; de él derivan todos los demás tromboxanos."
+        },
+        {
+          "n": 2,
+          "sustrato": "TXA₂",
+          "enzima": "No especificada en el texto",
+          "producto": "Otros tromboxanos",
+          "cofactores": "",
+          "nota": "Los tromboxanos estimulan la agregación plaquetaria y provocan vasoconstricción; son inhibidos por las prostaciclinas."
+        }
+      ],
+      "regulacion": [
+        "Inhibidos por las prostaciclinas."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "biosintesis-prostaglandinas",
+          "via": "PGH₂"
+        }
+      ],
+      "enfermedades": []
+    },
+    {
+      "id": "via-lipooxigenasa-leucotrienos",
+      "nombre": "Vía de la lipo-oxigenasa (leucotrienos, lipoxinas y HETE)",
+      "localizacion": "No especificada en el texto",
+      "resumen": "La lipo-oxigenasa introduce una molécula de O₂ en forma de peróxido en el ácido araquidónico, en el carbono 5 o el 12, y origina estructuras lineales de leucotrienos implicados en la inflamación. También genera lipoxinas (cuya formación se potencia con antiinflamatorios como la aspirina) y HETE.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido araquidónico",
+          "enzima": "Lipo-oxigenasa",
+          "producto": "Peróxido en carbono 5 o en carbono 12",
+          "cofactores": "O₂ (una molécula)",
+          "nota": "A diferencia de la ciclo-oxigenasa, introduce una sola molécula de O₂. El carbono de la peroxidación (5 o 12) determina el tipo de producto."
+        },
+        {
+          "n": 2,
+          "sustrato": "Intermediario peroxidado (C5 o C12)",
+          "enzima": "No especificada en el texto",
+          "producto": "Leucotrienos (LTB4, LTC4, LTD4)",
+          "cofactores": "",
+          "nota": "LTD4 y LTC4: procesos asmáticos, efectos de la anafilaxia, aumento de la permeabilidad vascular y síntesis de citoquinas proinflamatorias. LTB4: aumenta la proliferación de linfocitos, la permeabilidad vascular, la agregación leucocitaria y la síntesis de citoquinas."
+        }
+      ],
+      "regulacion": [
+        "La formación de lipoxinas se potencia con antiinflamatorios como la aspirina."
+      ],
+      "conexiones": [
+        {
+          "ruta_id": "biosintesis-prostaglandinas",
+          "via": "ácido araquidónico (ruta alternativa a COX)"
+        }
+      ],
+      "enfermedades": [
+        "Procesos asmáticos (implicación de LTD4 y LTC4).",
+        "Anafilaxia (reacción exagerada del sistema inmune; efectos de LTD4 y LTC4)."
+      ]
+    },
+    {
+      "id": "via-citocromo-p450-epoxidos",
+      "nombre": "Vía del citocromo P450 (formación de epóxidos)",
+      "localizacion": "No especificada en el texto",
+      "resumen": "Una de las tres vías de transformación del ácido araquidónico en eicosanoides. El citocromo P450 da lugar a epóxidos. El texto no describe sus reacciones.",
+      "balance": "",
+      "pasos": [
+        {
+          "n": 1,
+          "sustrato": "Ácido araquidónico",
+          "enzima": "Citocromo P450",
+          "producto": "Epóxidos",
+          "cofactores": "",
+          "nota": "Una de las tres vías de transformación del ácido araquidónico en eicosanoides. El texto no describe sus reacciones."
+        }
+      ],
+      "regulacion": [],
+      "conexiones": [
+        {
+          "ruta_id": "liberacion-acido-araquidonico-pla2",
+          "via": "ácido araquidónico"
+        }
+      ],
+      "enfermedades": []
+    }
+  ]
+}

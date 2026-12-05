@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mapa interactivo del metabolismo humano: célula, mitocondria, rutas, conexiones y regulación.">
+  <title>Mapa interactivo del metabolismo humano · Célula</title>
+  <link rel="icon" href="assets/favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="css/celula.css">
+</head>
+<body>
+  <a class="saltar" href="#lienzo">Ir al mapa</a>
+
+  <header class="barra-sup">
+    <button type="button" class="btn-menu" id="btn-menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+      <span aria-hidden="true">☰</span>
+    </button>
+    <a class="volver" href="index.html">← Rutas metabólicas</a>
+    <h1 class="titulo">Mapa interactivo del metabolismo humano</h1>
+    <form class="buscador" id="buscador" role="search" autocomplete="off">
+      <label for="buscar" class="sr">Buscar ruta, compartimento o término</label>
+      <input id="buscar" type="search" role="combobox" aria-autocomplete="list" placeholder="Buscar ruta, compartimento o término" aria-describedby="buscar-ayuda" aria-controls="resultados" aria-expanded="false">
+      <kbd id="buscar-ayuda" aria-label="Atajo: Control K">Ctrl K</kbd>
+      <ul id="resultados" class="resultados" role="listbox" hidden></ul>
+    </form>
+    <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+  </header>
+
+  <div class="cuerpo">
+    <nav class="menu" id="menu" aria-label="Menú principal">
+      <ul class="menu-lista">
+        <li><button type="button" class="menu-item" data-vista="mapa" aria-current="page">Mapa metabólico</button></li>
+        <li><button type="button" class="menu-item" data-vista="rutas">Rutas</button></li>
+        <li><button type="button" class="menu-item" data-vista="conceptos">Conceptos</button></li>
+        <li><button type="button" class="menu-item" data-vista="capas">Capas y filtros</button></li>
+        <li><button type="button" class="menu-item" data-vista="regulacion">Regulación</button></li>
+        <li><button type="button" class="menu-item" data-vista="tejidos">Tejidos</button></li>
+        <li><button type="button" class="menu-item" data-vista="acerca">Acerca</button></li>
+      </ul>
+
+      <div class="menu-secciones">
+        <section class="seccion" data-seccion="mapa" aria-label="Capas y filtros">
+          <h2>Capas y filtros</h2>
+          <ul class="lista-capas">
+            <li><label><input type="checkbox" data-capa="mitocondriales" checked> Rutas mitocondriales</label></li>
+            <li><label><input type="checkbox" data-capa="citoplasmaticas" checked> Rutas citoplasmáticas</label></li>
+            <li><label><input type="checkbox" data-capa="membranas" checked> Membranas</label></li>
+            <li><label><input type="checkbox" data-capa="regulacion" checked> Regulación (+ / −)</label></li>
+          </ul>
+          <h3>Familias de rutas</h3>
+          <ul class="lista-familias" id="lista-familias"></ul>
+        </section>
+
+        <section class="seccion" data-seccion="rutas" hidden aria-label="Lista de rutas">
+          <h2>Rutas</h2>
+          <p class="ayuda">Las 132 rutas agrupadas por familia. Las que aparecen en el mapa se resaltan; el resto se abren en su página.</p>
+          <div id="lista-rutas"></div>
+        </section>
+
+        <section class="seccion" data-seccion="conceptos" hidden aria-label="Conceptos">
+          <h2>Conceptos</h2>
+          <ul class="explica">
+            <li><strong>Ruta:</strong> secuencia de reacciones que transforma un sustrato en un producto.</li>
+            <li><strong>Familia:</strong> grupo de rutas por tipo de molécula (carbohidratos, lípidos…). Cada color identifica una familia.</li>
+            <li><strong>Flecha sólida:</strong> flujo dentro de una vía.</li>
+            <li><strong>Flecha punteada:</strong> conexión entre rutas; al seleccionar un nodo aparecen todas sus conexiones.</li>
+            <li><strong>Compartimento:</strong> lugar de la célula donde ocurre la ruta (citoplasma, matriz, membrana interna…).</li>
+          </ul>
+        </section>
+
+        <section class="seccion" data-seccion="regulacion" hidden aria-label="Regulación">
+          <h2>Regulación</h2>
+          <p>Las insignias de los nodos resumen lo que dice el texto de regulación de cada ruta. Pulsa una insignia para leer la frase en la ficha.</p>
+          <ul class="explica">
+            <li><span class="icono-act" aria-hidden="true">+</span> Activación: algo estimula o activa la ruta.</li>
+            <li><span class="icono-inh" aria-hidden="true">−</span> Inhibición: algo frena la ruta o la retroinhibe.</li>
+          </ul>
+          <p class="ayuda" id="reg-resumen"></p>
+          <label class="reg-busqueda"><span class="sr">Buscar en la regulación</span>
+            <input type="search" id="reg-buscar" placeholder="Buscar ruta o regulador (p. ej. ATP, Ca²⁺)" autocomplete="off">
+          </label>
+          <p class="ayuda" id="reg-vacio" hidden>Ninguna ruta coincide con la búsqueda.</p>
+          <ul class="reg-paginas" id="reg-lista"></ul>
+        </section>
+
+        <section class="seccion" data-seccion="tejidos" hidden aria-label="Tejidos">
+          <h2>Tejidos</h2>
+          <p>Resalta las rutas que se describen en un tejido concreto.</p>
+          <div class="chips" id="chips-tejidos"></div>
+        </section>
+
+        <section class="seccion" data-seccion="acerca" hidden aria-label="Acerca de">
+          <h2>Acerca</h2>
+          <p>Mapa de rutas a partir de los temas 13 a 20 (datos de <code>data/</code>, solo lectura).</p>
+          <p>El mapa se dibuja con SVG propio del proyecto, sin imágenes de terceros. Créditos del sitio en <code>index.html</code> y ficha de la carpeta en <code>assets/celula/CREDITS.md</code>.</p>
+        </section>
+      </div>
+    </nav>
+
+    <main class="area" id="principal">
+      <nav class="migas" aria-label="Ubicación en el mapa">
+        <ol id="migas"></ol>
+        <div class="zoom" role="group" aria-label="Zoom y vistas">
+          <button type="button" id="zoom-mas" aria-label="Ampliar">+</button>
+          <button type="button" id="zoom-menos" aria-label="Reducir">−</button>
+          <button type="button" id="zoom-inicio" aria-label="Vista inicial">⌂</button>
+          <button type="button" id="zoom-pantalla" aria-label="Pantalla completa" aria-pressed="false">⛶</button>
+        </div>
+      </nav>
+
+      <div class="lienzo-caja" id="lienzo-caja">
+        <svg id="lienzo" role="application" tabindex="0" aria-label="Mapa metabólico interactivo. Arrastra o pellizca para moverte. Tab recorre los nodos; Enter abre una ruta."></svg>
+
+        <figure class="minimapa" id="minimapa" aria-label="Mapa de situación">
+          <svg id="mini" role="img" aria-label="Situación de la vista dentro de la escena"></svg>
+        </figure>
+        <button type="button" class="btn-mini" id="btn-mini" aria-controls="minimapa" aria-pressed="false">Minimapa</button>
+
+        <p class="pista-primera" id="pista-primera" hidden>
+          <span>Toca una ruta para ver sus conexiones</span>
+          <button type="button" id="pista-cerrar" aria-label="Cerrar aviso">×</button>
+        </p>
+
+        <div class="escala" aria-hidden="true"><span id="escala-barra"></span><span id="escala-texto"></span></div>
+
+        <div class="contexto" aria-label="Contexto tisular">
+          <span class="contexto-tit">Contexto tisular:</span>
+          <button type="button" class="chip-tejido" data-tejido="Hígado" aria-pressed="false">Hígado</button>
+          <button type="button" class="chip-tejido" data-tejido="Corazón" aria-pressed="false">Corazón</button>
+        </div>
+      </div>
+
+      <section class="paneles-n2" id="paneles-n2" aria-label="Detalles de la mitocondria" hidden></section>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Detalle y leyenda" data-activa="ficha">
+      <button type="button" class="asa-hoja" id="asa-hoja" aria-label="Plegar o desplegar el panel. Arrastra para cambiar su altura">
+        <span aria-hidden="true"></span>
+      </button>
+      <div class="pestanas" role="tablist" aria-label="Secciones del panel">
+        <button type="button" role="tab" class="pestana" data-pestana="ficha" aria-selected="true">Ruta</button>
+        <button type="button" role="tab" class="pestana" data-pestana="conexiones" aria-selected="false">Conexiones</button>
+        <button type="button" role="tab" class="pestana" data-pestana="n2" id="sheet-n2-tab" aria-selected="false" hidden>Regulación</button>
+        <button type="button" role="tab" class="pestana" data-pestana="leyenda" aria-selected="false">Leyenda</button>
+      </div>
+
+      <section class="tarjeta" id="tarjeta-ficha" data-pestana="ficha" aria-live="polite">
+        <h2>Ruta seleccionada</h2>
+        <div id="ficha"></div>
+        <div id="lista-expandida" hidden></div>
+      </section>
+
+      <section class="tarjeta" id="tarjeta-conexiones" data-pestana="conexiones">
+        <h2 id="conexiones-tit">Conexiones principales del mapa</h2>
+        <ul class="conexiones" id="conexiones"></ul>
+      </section>
+
+      <section class="tarjeta" id="tarjeta-n2" data-pestana="n2">
+        <div id="sheet-n2"></div>
+      </section>
+
+      <section class="tarjeta" data-pestana="leyenda">
+        <h2>Leyenda</h2>
+        <h3>Familias (color)</h3>
+        <ul class="leyenda-lista" id="leyenda-familias"></ul>
+        <h3>Compartimentos (fondo)</h3>
+        <ul class="leyenda-lista">
+          <li><span class="muestra fondo-citosol"></span>Citosol / citoplasma</li>
+          <li><span class="muestra fondo-matriz"></span>Matriz mitocondrial</li>
+          <li><span class="muestra fondo-espacio"></span>Espacio intermembrana</li>
+          <li><span class="muestra fondo-membrana"></span>Membranas</li>
+        </ul>
+        <h3>Flechas</h3>
+        <ul class="leyenda-lista">
+          <li><svg class="muestra-linea" viewBox="0 0 40 10" aria-hidden="true"><path d="M2 5 H34" class="s-flujo"/></svg>Flujo metabólico (dentro de una vía)</li>
+          <li><svg class="muestra-linea" viewBox="0 0 40 10" aria-hidden="true"><path d="M2 5 H34" class="s-lipido"/></svg>Aporte de lípidos a la matriz</li>
+          <li><svg class="muestra-linea" viewBox="0 0 40 10" aria-hidden="true"><path d="M2 5 H34" class="s-rel"/></svg>Conexión entre rutas</li>
+          <li><svg class="icono-regulacion" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" class="r-act"/><path d="M12 7v10M7 12h10" class="r-act"/></svg>Activación (+)</li>
+          <li><svg class="icono-regulacion" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" class="r-inh"/><path d="M7 12h10" class="r-inh"/></svg>Inhibición (−)</li>
+        </ul>
+      </section>
+
+      <section class="tarjeta" id="tarjeta-tejidos" data-pestana="leyenda">
+        <h2>Tejidos específicos</h2>
+        <p class="ayuda">Hígado y corazón: rutas que se describen en ese tejido.</p>
+        <div class="chips" id="chips-tejidos-panel"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="fondo-cajon" id="fondo-cajon" hidden></div>
+
+  <dialog id="creditos" class="creditos" aria-labelledby="creditos-titulo">
+    <h2 id="creditos-titulo">Créditos y licencias</h2>
+    <ul>
+      <li>Web elaborada por AMUF (Asociación de Medicina, Universidad Fernando III). Resumen educativo; no es consejo médico.</li>
+      <li>Mapa de la célula: dibujo propio del proyecto, sin imágenes de terceros.</li>
+    </ul>
+    <p>Ficha de la carpeta en <code>assets/celula/CREDITS.md</code>.</p>
+    <button type="button" id="creditos-cerrar" class="btn-secundario">Cerrar</button>
+  </dialog>
+
+  <script type="module" src="js/celula/main.js"></script>
+</body>
+</html>
