@@ -150,8 +150,10 @@ a { color: var(--acento); }
 
 /* ----- Area del mapa ----- */
 .area { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.migas { padding: 8px 14px 0; }
-.migas ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+/* Barra de herramientas del mapa: migas, contexto tisular, minimapa (cortos) y zoom. Ningun control flota sobre el lienzo. */
+.migas { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 8px 14px 0; }
+.migas ol { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: 14px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.migas li { white-space: nowrap; min-width: 0; }
 .migas li.sep { color: var(--texto-2); }
 .migas-btn, .migas span { min-height: 36px; display: inline-flex; align-items: center; padding: 0 6px; border: 0; background: none; border-radius: 8px; color: var(--texto-2); }
 .migas span[aria-current] { color: var(--texto); font-weight: 650; }
@@ -160,12 +162,11 @@ a { color: var(--acento); }
 #lienzo { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
 #lienzo:active { cursor: grabbing; }
 
-/* Controles de zoom (44 px) */
-/* Los controles de zoom van en la fila de migas: no tapan nodos del mapa */
-.zoom { position: absolute; right: 12px; top: 46px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+/* Controles de zoom: en la fila de migas (no tapan el mapa) */
+.zoom { display: flex; flex-direction: row; gap: 6px; flex: 0 0 auto; }
 .zoom button {
-  width: var(--min-toque); height: var(--min-toque); border-radius: var(--radio-ctl); border: 1px solid var(--linea);
-  background: var(--panel); font-size: 20px; box-shadow: var(--sombra);
+  width: 36px; height: 36px; border-radius: var(--radio-ctl); border: 1px solid var(--linea);
+  background: var(--panel); font-size: 18px; box-shadow: var(--sombra);
 }
 
 /* Miniatura real de la escena con el rectangulo de la vista */
@@ -193,24 +194,25 @@ a { color: var(--acento); }
 
 /* Minimapa: en pantallas bajas (< 1100 px de alto) va plegado y se enciende con su boton, en la esquina
    inferior izquierda, sin tapar la celula; en pantallas altas se ve siempre. */
-.btn-mini { display: none; }
+/* El boton Minimapa esta en la barra (migas), no sobre el lienzo */
+.btn-mini {
+  display: none; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linea);
+  background: var(--panel); color: var(--texto); font-size: 13px; box-shadow: var(--sombra); white-space: nowrap;
+}
+.btn-mini[aria-pressed="true"] { background: var(--acento); color: var(--txt-sel); border-color: var(--acento); }
 @media (max-height: 1099px) and (min-width: 700px) {
   .minimapa { display: none; }
-  .btn-mini {
-    display: block; position: absolute; left: 12px; bottom: 12px; z-index: 5; min-height: 32px; padding: 0 12px;
-    border-radius: 999px; border: 1px solid var(--linea); background: var(--panel); color: var(--texto); font-size: 13px;
-    box-shadow: var(--sombra);
-  }
-  .btn-mini[aria-pressed="true"] { background: var(--acento); color: var(--txt-sel); border-color: var(--acento); }
-  .lienzo-caja.mini-on .minimapa { display: block; left: 12px; bottom: 52px; width: 124px; height: 82px; }
+  .btn-mini { display: inline-flex; }
+  .lienzo-caja.mini-on .minimapa { display: block; left: 12px; bottom: 12px; width: 124px; height: 82px; }
 }
 
 .escala { position: absolute; right: 14px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--texto-2); z-index: 4; pointer-events: none; }
 #escala-barra { display: block; height: 4px; background: var(--texto-2); border-radius: 2px; }
 
+/* Contexto tisular: en la barra de migas (no tapa el lienzo) */
 .contexto {
-  position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; z-index: 5;
-  background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 6px; max-width: calc(100% - 90px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto;
+  background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 6px;
 }
 .contexto-tit { font-size: 13px; padding: 0 6px; color: var(--texto-2); }
 .contexto .chip-tejido { min-height: 36px; padding: 0 12px; }
@@ -411,21 +413,15 @@ a { color: var(--acento); }
   .area { flex: 1 1 auto; min-height: 0; }
   .migas { padding: 4px 8px 0; }
   .migas ol { font-size: 13px; }
-  .migas li.sep, .migas li:nth-child(3):not(:last-child) { display: none; }
+  .migas li:not(:last-child) { display: none; }   /* en el movil solo la ubicacion actual */
   .lienzo-caja { flex: 1 1 auto; min-height: 0; margin-top: 2px; }
   /* En el movil la escena entera ya cabe: la miniatura va apagada y se enciende con su boton */
   .minimapa { display: none; }
-  .btn-mini {
-    display: block; position: absolute; left: 8px; bottom: 8px; z-index: 5; min-height: 36px; padding: 0 12px;
-    border-radius: 999px; border: 1px solid var(--linea); background: var(--panel); color: var(--texto); font-size: 13px;
-    box-shadow: var(--sombra);
-  }
-  .btn-mini[aria-pressed="true"] { background: var(--acento); color: var(--txt-sel); border-color: var(--acento); }
-  .lienzo-caja.mini-on .minimapa { display: block; left: 8px; bottom: 52px; width: 124px; height: 82px; }
+  .btn-mini { display: inline-flex; }
+  .lienzo-caja.mini-on .minimapa { display: block; left: 8px; bottom: 8px; width: 124px; height: 82px; }
   .pista-primera { font-size: 13px; }
-  .migas { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .migas ol { min-width: 0; flex: 1 1 auto; }
-  .zoom { position: static; flex: 0 0 auto; flex-direction: row; gap: 4px; }
+  .migas { gap: 6px; }
+  .zoom { gap: 4px; }
   .zoom button { width: 40px; height: 40px; font-size: 18px; }
   .escala { display: none; }
   .paneles-n2 { display: none !important; }
@@ -537,8 +533,9 @@ a { color: var(--acento); }
 .capa-cadenas .cad-enlace text { fill: var(--acento); text-decoration: underline; font-family: var(--fuente); }
 .capa-cadenas .cad-enlace:focus-visible { outline: none; }
 .capa-cadenas .cad-enlace:focus-visible text { fill: var(--texto); }
-.capa-cadenas .cad-rel path { fill: none; stroke: var(--rel); stroke-width: 0.9; stroke-dasharray: 4 3; opacity: 0.4; }
-.capa-cadenas .cad-rel path.hi { stroke: var(--acento); stroke-width: 2.2; opacity: 1; }
+/* Conexiones entre cadenas: trazo y guion de ancho fijo en pantalla (non-scaling-stroke, atributo del trazo) */
+.capa-cadenas .cad-rel path { fill: none; stroke: var(--rel); stroke-width: 1px; stroke-dasharray: 5 4; opacity: 0.45; }
+.capa-cadenas .cad-rel path.hi { stroke: var(--acento); stroke-width: 2px; opacity: 1; }
 .capa-cadenas .rel-pill-caja { fill: var(--nodo-fondo); stroke: var(--acento); stroke-width: 0.8; }
 .capa-cadenas .rel-pill-txt { fill: var(--texto); font-family: var(--fuente); }
 .capa-cadenas .rel-pastilla .rel-pill-caja { stroke-width: 0.8; }
@@ -552,3 +549,19 @@ a { color: var(--acento); }
 .capa-cadenas .cad-panel { fill: var(--panel); fill-opacity: 0.94; stroke-width: 1.6; }
 .capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.5; }
 .capa-cadenas .cad-hit { fill: transparent; pointer-events: all; }
+
+/* ---------- Rotulos completos (js/celula/tooltip.js) ---------- */
+.tip-globo {
+  position: fixed; left: 0; top: 0; z-index: 60; box-sizing: border-box; max-width: min(300px, calc(100vw - 16px));
+  padding: 7px 10px; border-radius: var(--radio-ctl); border: 1px solid var(--linea); background: var(--panel);
+  color: var(--texto); box-shadow: var(--sombra); font-size: 13px; line-height: 1.35; pointer-events: none;
+  overflow-wrap: anywhere; animation: tip-entra 0.12s ease-out;
+}
+.tip-globo[hidden] { display: none; }
+.tip-globo .tip-t { margin: 0; font-weight: 650; }
+.tip-globo .tip-s { margin: 2px 0 0; color: var(--texto-2); font-size: 12px; }
+.tip-globo .tip-foto { display: block; width: 96px; height: 96px; object-fit: contain; background: #ffffff; border-radius: 6px; margin: 0 0 6px; }
+.tip-globo .tip-foto[hidden] { display: none; }
+@keyframes tip-entra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tip-globo { animation: none; } }
+.tip-hit { fill: transparent; stroke: none; pointer-events: all; cursor: default; }

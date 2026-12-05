@@ -4,6 +4,7 @@ import { crearVista } from "./mapa-vista.js";
 import { construirCadenas } from "./cadenas-datos.js";
 import { crearCapaCadenas } from "./cadenas-capa.js";
 import { ESCENA_MITOCONDRIA, MIGAS } from "./mapa-escenas.js";
+import { iniciarTooltips, reposicionarTooltip, datosTip } from "./tooltip.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -54,10 +55,26 @@ async function iniciar() {
     ...(ESCENA_MITOCONDRIA.protones || []).map((p) => ({ x0: p.x - 6, x1: p.x + 60, y0: Math.min(p.y1, p.y2) - 6, y1: Math.max(p.y1, p.y2) + 6 })),
   ];
   const cad = construirCadenas({ rutas: modelo.rutas, relaciones: modelo.relaciones, colorFamilia: modelo.colorDe, reservas2 });
+  // Rotulos completos (un globo para toda la pagina): el mapa lo alimenta con data-tip
+  iniciarTooltips({ caja: $("#lienzo-caja") });
   let vista = null;
+  // Area del lienzo que los controles flotantes ocupan (la miniatura abierta, si la hay): el encuadre no la pisa
+  const margenesMapa = () => {
+    const lz = $("#lienzo").getBoundingClientRect();
+    const m = { l: 12, r: 12, t: 12, b: 28 };   // respiro; la barra de escala va abajo a la derecha
+    const mini = $("#minimapa");
+    if (mini && getComputedStyle(mini).display !== "none") {
+      const r = mini.getBoundingClientRect();
+      m.l = Math.max(m.l, r.right - lz.left + 12);
+      m.b = Math.max(m.b, lz.bottom - r.top + 12);
+    }
+    return m;
+  };
   const capa = crearCapaCadenas({
     cad, overlay: $("#capa-mol"), quimica, manifiesto,
     alSeleccionar: (id) => vista.seleccionar(id),
+    nombreFamilia,
+    margenes: margenesMapa,
   });
 
   let fichaId = null;   // ruta mostrada en la ficha aunque no este en el mapa
@@ -76,7 +93,7 @@ async function iniciar() {
   function construirFamilias() {
     const lista = $("#lista-familias");
     lista.replaceChildren(...modelo.familias.map((f) => crearEl("li", {}, [
-      crearEl("label", { class: "fila-familia" }, [
+      crearEl("label", { class: "fila-familia", ...datosTip(`${f.nombre}: ${f.rutas.length} rutas`, "Casilla: muestra u oculta sus cadenas") }, [
         crearEl("input", { type: "checkbox", checked: true, dataset: { familia: f.id }, onchange: (e) => vista.setFamilia(f.id, e.target.checked) }),
         crearEl("span", { class: "muestra-color", style: `--fam:${f.color}` }),
         crearEl("span", { text: `${f.nombre} (${f.rutas.length})` }),
@@ -106,7 +123,7 @@ async function iniciar() {
     cont.replaceChildren(...modelo.familias.map((f) => crearEl("details", { class: "grupo-familia", open: f.id === "carbohidratos" }, [
       crearEl("summary", { text: `${f.nombre} (${f.rutas.length})` }),
       crearEl("ul", { class: "rutas-lista" }, f.rutas.map((id) => crearEl("li", {}, [
-        crearEl("button", { type: "button", class: "ruta-btn", dataset: { ruta: id }, onclick: () => llevarA(id), text: modelo.porId.get(id).nombre }),
+        crearEl("button", { type: "button", class: "ruta-btn", dataset: { ruta: id }, onclick: () => llevarA(id), text: modelo.porId.get(id).nombre, ...datosTip(modelo.porId.get(id).nombre, modelo.familias.find((x) => x.id === f.id).nombre) }),
       ]))),
     ])));
   }
@@ -201,7 +218,7 @@ async function iniciar() {
       cont.replaceChildren(...FLUJOS_PRINCIPALES.map((f) => crearEl("li", {}, [
         crearEl("button", {
           type: "button", class: "conexion-btn", dataset: { desde: f.desde }, onclick: () => llevarA(f.desde),
-          "aria-label": `${f.texto}. Ver la ruta de origen en el mapa`,
+          "aria-label": `${f.texto}. Ver la ruta de origen en el mapa`, ...datosTip(f.texto, f.pista),
         }, [
           crearEl("span", { class: "conexion-frase", text: f.texto }),
           crearEl("span", { class: "conexion-meta", text: f.pista }),
@@ -222,6 +239,7 @@ async function iniciar() {
           type: "button", class: "conexion-btn", dataset: { destino: otro }, title: e.nota,
           onclick: () => llevarA(otro),
           "aria-label": `${modelo.fraseConexion(e, sel)}. ${enMapa ? "Ver en el mapa" : "Abrir ruta"}`,
+          ...datosTip(modelo.fraseConexion(e, sel), e.nota || e.tipo),
         }, [
           crearEl("span", { class: "conexion-frase", text: modelo.fraseConexion(e, sel) }),
           crearEl("span", { class: "conexion-meta", text: `${enMapa ? "en el mapa" : "fuera del mapa"} · ${e.tipo}` }),
@@ -240,7 +258,7 @@ async function iniciar() {
       return crearEl("div", { class: "grupo-expandido" }, [
         crearEl("h3", { text: `${f.nombre}: ${rutas.length} rutas fuera del mapa` }),
         crearEl("ul", { class: "rutas-lista" }, rutas.map((id) => crearEl("li", {}, [
-          crearEl("button", { type: "button", class: "ruta-btn", dataset: { ruta: id }, onclick: () => llevarA(id), text: modelo.porId.get(id).nombre }),
+          crearEl("button", { type: "button", class: "ruta-btn", dataset: { ruta: id }, onclick: () => llevarA(id), text: modelo.porId.get(id).nombre, ...datosTip(modelo.porId.get(id).nombre, f.nombre) }),
         ]))),
       ]);
     }));
@@ -285,6 +303,8 @@ async function iniciar() {
     renderListaExpandida(r);
     $("#sheet-n2-tab").textContent = "Regulación";
     if (nivel2) renderPanelesN2();
+    // El mapa se ha repintado: un rotulo de raton cuyo elemento desaparecio se cierra
+    reposicionarTooltip();
   }
 
   // Tarjetas del nivel 2: en el pie (escritorio) y en la hoja (movil)
@@ -301,7 +321,7 @@ async function iniciar() {
       crearEl("div", { class: "tarjeta" }, [
         crearEl("h2", { text: "Conexiones principales" }),
         crearEl("ul", { class: "vinetas" }, ESCENA_MITOCONDRIA.conexionesPrincipales.map((c) => crearEl("li", {}, [
-          crearEl("button", { type: "button", class: "vineta-btn", text: c.texto, onclick: () => (vista.nodoIds().includes(c.id) ? vista.seleccionar(c.id) : llevarA(c.id)) }),
+          crearEl("button", { type: "button", class: "vineta-btn", text: c.texto, ...datosTip(c.texto, "Conexión principal del mapa"), onclick: () => (vista.nodoIds().includes(c.id) ? vista.seleccionar(c.id) : llevarA(c.id)) }),
         ]))),
       ]),
       crearEl("div", { class: "tarjeta" }, [
@@ -322,12 +342,22 @@ async function iniciar() {
   const buscar = $("#buscar");
   const resultados = $("#resultados");
   let indiceActivo = -1;
+  // Movil: el campo muestra "Buscar…" (no cabe el texto); el texto completo queda en aria-label y title
+  {
+    const completo = buscar.placeholder;
+    const movilMq = window.matchMedia("(max-width: 700px)");
+    const ajustaPlaceholder = () => { buscar.placeholder = movilMq.matches ? "Buscar…" : completo; };
+    buscar.setAttribute("aria-label", completo);
+    buscar.title = completo;
+    ajustaPlaceholder();
+    movilMq.addEventListener("change", ajustaPlaceholder);
+  }
 
   function mostrarResultados(q) {
     const hits = modelo.buscar(q, 12);
     indiceActivo = -1;
     resultados.replaceChildren(...hits.map((h, i) => crearEl("li", { role: "option", id: `res-${i}`, "aria-selected": "false" }, [
-      crearEl("button", { type: "button", class: "res-btn", onclick: () => elegir(h), text: h.texto }),
+      crearEl("button", { type: "button", class: "res-btn", onclick: () => elegir(h), text: h.texto, ...datosTip(h.texto, h.pista || tipoLegible(h.tipo)) }),
       crearEl("span", { class: "res-pista", text: h.pista || tipoLegible(h.tipo) }),
     ])));
     resultados.hidden = hits.length === 0;

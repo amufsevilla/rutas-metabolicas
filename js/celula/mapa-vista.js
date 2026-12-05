@@ -7,6 +7,7 @@ import { ESCENA_CELULA, ESCENA_MITOCONDRIA, ESCENA_CELULA_MOVIL, ESCENA_MITOCOND
 import { enrutar, puntoBorde } from "./mapa-enrutado.js";
 import { LOD_UMBRAL } from "./cadenas-datos.js";
 import { el, lineas, dibujarDefs, dibujarCelula, dibujarMitocondriaN1, dibujarMembranasN2, dibujarBlob, dibujarPildora, iconoCiclo } from "./mapa-arte.js";
+import { datosTip, areaToque } from "./tooltip.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const ESCENAS = { celula: ESCENA_CELULA, mitocondria: ESCENA_MITOCONDRIA };
@@ -130,7 +131,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (def.comp) clases.push(`comp-${def.comp}`);
     const g = el("g", {
       class: clases.join(" "), "data-id": id, "data-familia": familia || "", "data-comp": def.comp || "",
-      tabindex: "0", role: "button", "aria-label": def.etiqueta,
+      tabindex: "0", role: "button", "aria-label": def.etiqueta, ...datosTip(def.etiqueta, def.descripcion || ""),
     });
     const texto = movil && def.corto && !chip ? def.corto : def.etiqueta;
     const etiq = el("text", { class: forma === "blob" ? "etiq etiq-blob" : "etiq", "text-anchor": "middle" });
@@ -240,7 +241,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     const extra = filasFamilia(familia).length;
     const abierta = estado.expandidas.has(familia);
     const texto = extra ? (abierta ? "Ocultar lista" : `+${extra} rutas más`) : "Sin rutas adicionales";
-    const pie = el("g", { class: "fam-mas", tabindex: extra ? "0" : "-1", role: "button", "data-fam": familia, "aria-label": `${extra} rutas más de ${fam.nombre}` }, [
+    const pie = el("g", { class: "fam-mas", tabindex: extra ? "0" : "-1", role: "button", "data-fam": familia, "aria-label": `${extra} rutas más de ${fam.nombre}`, ...datosTip(`${fam.nombre}: ${fam.rutas.length} rutas`, extra ? `${extra} rutas fuera del mapa` : "Todas sus rutas están en el mapa") }, [
       el("text", { x: 0, y: 0, "text-anchor": "middle", class: "fam-mas-txt", text: texto }),
     ]);
     pie.setAttribute("transform", `translate(${x} ${y})`);
@@ -308,10 +309,12 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       const nombre = modelo.porId.get(id).nombre;
       const corto = nombre.length > (movil ? 16 : 24) ? nombre.slice(0, movil ? 15 : 23) + "…" : nombre;
       const cy = (r.y0 + r.y1) / 2;
-      const item = el("g", { class: "chip-lista", tabindex: "0", role: "button", "data-ruta": id, "aria-label": `${nombre}. Ver la ruta` }, [
+      // Nombre completo en el rotulo (el chip lo abrevia si no cabe)
+      const dt = datosTip(nombre, `${modelo.familias.find((f) => f.id === fam).nombre} · Ver la ruta`);
+      const item = el("g", { class: "chip-lista", tabindex: "0", role: "button", "data-ruta": id, "aria-label": `${nombre}. Ver la ruta`, ...dt }, [
         el("title", { text: nombre }),
         el("rect", { x: r.x0, y: r.y0, width: cw, height: ch, rx: ch / 2, class: "chip-lista-caja" }),
-        el("text", { x: (r.x0 + r.x1) / 2, y: cy + (movil ? 15 : 6), "text-anchor": "middle", class: "chip-lista-txt", text: corto }),
+        el("text", { x: (r.x0 + r.x1) / 2, y: cy + (movil ? 15 : 6), "text-anchor": "middle", class: "chip-lista-txt", text: corto, ...dt }),
       ]);
       const elegir = () => alFueraMapa(id);
       item.addEventListener("click", elegir);
@@ -419,10 +422,15 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
         const ph = movil ? 56 : 26;
         const pos = ubicarPastilla(geo.puntos, pw, ph, obstRutas.concat(ocupadas));
         ocupadas.push({ x: pos.x, y: pos.y, w: pw, h: ph });
-        const pg = el("g", { class: "pastilla", "data-x": pos.x, "data-y": pos.y }, [
+        // Metabolito completo en el rotulo; zona de toque >= 24 px (la pastilla puede ser menor a escala de vista general)
+        const dt = p.tipo === "relacion" && p.metabolito ? datosTip(p.metabolito, "Metabolito de la conexión") : {};
+        const ar = areaToque(pos.x - pw / 2, pos.y - ph / 2, pos.x + pw / 2, pos.y + ph / 2, estado.vista.k);
+        const hijos = [
           el("rect", { x: pos.x - pw / 2, y: pos.y - ph / 2, width: pw, height: ph, rx: ph / 2, class: "pastilla-caja" }),
-          el("text", { x: pos.x, y: pos.y + (movil ? 15 : 6), "text-anchor": "middle", class: "etq-arista", text: texto }),
-        ]);
+          el("text", { x: pos.x, y: pos.y + (movil ? 15 : 6), "text-anchor": "middle", class: "etq-arista", text: texto, ...dt }),
+        ];
+        if (dt["data-tip"]) hijos.push(el("rect", { ...ar, class: "tip-hit", ...dt }));
+        const pg = el("g", { class: "pastilla", "data-x": pos.x, "data-y": pos.y }, hijos);
         g.appendChild(pg);
       }
       if (p.tipo === "relacion" && p.metabolito) g.appendChild(el("title", { text: p.metabolito }));

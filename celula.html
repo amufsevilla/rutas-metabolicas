@@ -100,6 +100,12 @@
     <main class="area" id="principal">
       <nav class="migas" aria-label="Ubicación en el mapa">
         <ol id="migas"></ol>
+        <div class="contexto" aria-label="Contexto tisular">
+          <span class="contexto-tit">Contexto tisular:</span>
+          <button type="button" class="chip-tejido" data-tejido="Hígado" aria-pressed="false">Hígado</button>
+          <button type="button" class="chip-tejido" data-tejido="Corazón" aria-pressed="false">Corazón</button>
+        </div>
+        <button type="button" class="btn-mini" id="btn-mini" aria-controls="minimapa" aria-pressed="false">Minimapa</button>
         <div class="zoom" role="group" aria-label="Zoom y vistas">
           <button type="button" id="zoom-mas" aria-label="Ampliar">+</button>
           <button type="button" id="zoom-menos" aria-label="Reducir">−</button>
@@ -115,7 +121,6 @@
         <figure class="minimapa" id="minimapa" aria-label="Mapa de situación">
           <svg id="mini" role="img" aria-label="Situación de la vista dentro de la escena"></svg>
         </figure>
-        <button type="button" class="btn-mini" id="btn-mini" aria-controls="minimapa" aria-pressed="false">Minimapa</button>
 
         <p class="pista-primera" id="pista-primera" hidden>
           <span>Toca una ruta para ver sus conexiones</span>
@@ -123,12 +128,6 @@
         </p>
 
         <div class="escala" aria-hidden="true"><span id="escala-barra"></span><span id="escala-texto"></span></div>
-
-        <div class="contexto" aria-label="Contexto tisular">
-          <span class="contexto-tit">Contexto tisular:</span>
-          <button type="button" class="chip-tejido" data-tejido="Hígado" aria-pressed="false">Hígado</button>
-          <button type="button" class="chip-tejido" data-tejido="Corazón" aria-pressed="false">Corazón</button>
-        </div>
       </div>
 
       <section class="paneles-n2" id="paneles-n2" aria-label="Detalles de la mitocondria" hidden></section>

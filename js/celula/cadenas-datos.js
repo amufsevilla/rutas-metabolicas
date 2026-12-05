@@ -5,6 +5,7 @@
 // - disposicion(c, lod): geometria local de una cadena en cada nivel de detalle (centro = 0,0).
 // - empaquetar(): colocacion determinista sin solapes (caja del nivel 0 y 1) por region.
 // - lod(k): nivel de detalle por escala de la camara (umbrales en LOD_UMBRAL).
+import { capitalizar } from "../util.js";
 
 // ----- Utilidades de texto (locales: sin importar el DOM) -----
 export function normKey(valor) {
@@ -42,7 +43,9 @@ export function nombreCompuesto(valor) {
   const partes = partesCompuesto(valor);
   if (!partes.length) return "";
   const mostrar = partes.length > 1 ? `${partes[0]} + ${partes[1]}` : partes[0];
-  return mostrar.charAt(0).toUpperCase() + mostrar.slice(1);
+  // capitalizar() deja tal cual los nombres que empiezan por letra griega (α-cetoglutarato): sin ella
+  // toUpperCase() la convertia en la mayuscula griega Α, que se lee como una A latina
+  return capitalizar(mostrar);
 }
 
 // Abrevia texto a max caracteres (con puntos suspensivos).
@@ -160,16 +163,18 @@ export function cadenaDe(ruta, familia = "energia", color = "#aeb9c9") {
   if (pasos.length) bases.push(partesCompuesto(pasos[0].sustrato)[0] || "");
   else bases.push(ruta.nombre || "");
   pasos.forEach((p) => bases.push(partesCompuesto(p.producto)[0] || ""));
-  const nodos = nombres.map((nombre, i) => ({ nombre, base: bases[i], i }));
-  const flechas = pasos.map((p) => {
+  // full: nombre del compuesto sin abreviar (el rotulo de la pastilla lo recorta; el globo lo muestra entero)
+  const nodos = nombres.map((nombre, i) => ({ nombre, base: bases[i], i, full: nombre }));
+  const flechas = pasos.map((p, i) => {
     const enzima = campoLimpio(p.enzima);
+    const cofRaw = campoLimpio(p.cofactores);
     const cof = String(p.cofactores ?? "");
     const chips = [];
     if (/\bATP\b/.test(cof)) chips.push("ATP");
     if (/NADPH/.test(cof)) chips.push("NADPH");
     else if (/NADH/.test(cof)) chips.push("NADH");
     if (/FADH/.test(cof)) chips.push("FADH₂");
-    return { enzima, chips, nota: campoLimpio(p.nota) };
+    return { enzima, chips, nota: campoLimpio(p.nota), cof: cofRaw, paso: i + 1 };
   });
   const enzimas = new Set(flechas.map((f) => f.enzima).filter(Boolean));
   return {
@@ -185,6 +190,7 @@ export function cadenaDe(ruta, familia = "energia", color = "#aeb9c9") {
     enzimas: enzimas.size,
     regulacion: ruta.regulacionClasif ?? { activa: [], inhibe: [] },
     pasos: pasos.length,
+    tema: ruta.tema ?? "",
   };
 }
 
