@@ -27,7 +27,7 @@ export const ZOOM_MAX_REL = 100;
 const FACTOR_RUEDA = 0.0015;
 const MARGEN_OBST = 6;
 
-export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = () => {}, base = "", cadenas = null }) {
+export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = () => {}, base = "", cadenas = null, zonas = null }) {
   const estado = {
     escena: "celula",
     sel: null,
@@ -100,7 +100,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function dibujarFondo(esc) {
     const movil = estado.movil;
     // La banda 'Sin ubicacion' (y su rotulo) solo existe si hay cadenas en ella
-    const sinUbic = cadenas ? cadenas.zonas().has("sin-ubicacion") : true;
+    const sinUbic = zonas ? zonas.has("sin-ubicacion") : cadenas ? cadenas.zonas().has("sin-ubicacion") : true;
     if (esc.nivel === 1) {
       capaFondo.appendChild(dibujarCelula(esc.celula));
       capaFondo.appendChild(dibujarOrganulos({ sinUbicacion: sinUbic }));
@@ -113,10 +113,15 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
         capaFondo.appendChild(el("text", { x: p.x + 16, y: (p.y1 + p.y2) / 2 + 6, class: "etq-proton", text: "H⁺" }));
       }
     }
+    const rotulosZona = [];
     for (const z of esc.zonas) {
       if (z.comp === "sin-ubicacion" && !sinUbic) continue;
       const t = el("text", { x: z.x, y: z.y, "text-anchor": z.anclaje, class: `zona ${z.clase}`, text: z.texto });
       capaFondo.appendChild(t);
+      rotulosZona.push(t);
+    }
+    // Se miden despues de insertarlos todos: una sola disposicion del arte en vez de una por rotulo (cada medida es independiente)
+    for (const t of rotulosZona) {
       const bb = medirTexto(t);
       zonasTexto.push({ x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, w: bb.width + 14, h: bb.height + 8 });
     }
@@ -507,7 +512,8 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function pintar() {
     aplicarModo();
     const esc0 = escenaDe(estado.escena);
-    const esc = cadenas ? soloEstructuras(esc0) : esc0;
+    // En modo cadenas (ya montadas, o previstas: zonas) solo quedan los complejos; las rutas las dibuja la capa de cadenas
+    const esc = cadenas || zonas ? soloEstructuras(esc0) : esc0;
     escenaActual = esc0;
     limpiar();
     dibujarFondo(esc0);
@@ -797,7 +803,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     const id = ++vueloId;
     paraCamara();
     marcarManual();
-    const reducido = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducido = movimientoReducido();
     if (reducido || ms <= 0 || typeof requestAnimationFrame !== "function") {
       Object.assign(v, destino);
       aplicarVista();
@@ -877,7 +883,9 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   // Camara con inercia: los gestos fijan un destino (cam.destino) y un easing por fotograma lo alcanza
   // (~150 ms). El destino se acota: al menos un 25 % del recinto celular queda visible.
   const cam = { destino: null, raf: 0, ultimaRueda: 0 };
-  const movimientoReducido = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Una sola consulta de medios (su valor 'matches' se actualiza solo): no se crea una en cada cuadro del zoom
+  const mqReducido = typeof matchMedia !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const movimientoReducido = () => !!mqReducido && mqReducido.matches;
   function recinto() {
     const esc = escenaDe(estado.escena);
     return esc.nivel === 1
@@ -1120,10 +1128,18 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     return { l: r.left, t: r.top, r: r.right, b: r.bottom };
   }
 
+  // Monta la capa de cadenas cuando ya esta calculada (la celula se dibuja antes que las cadenas)
+  function adjuntarCadenas(capa) {
+    cadenas = capa;
+    if (mundo) cadenas.montar(svg);
+    pintarBase();
+  }
+
   return {
     estado,
     pintar,
     irA,
+    adjuntarCadenas,
     volarA,
     verTodo,
     escenaInicial,

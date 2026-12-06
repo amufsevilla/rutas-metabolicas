@@ -25,34 +25,41 @@ const LINEA = 13;           // separacion entre lineas de un mismo rotulo (px): 
 
 // Rejilla de colisiones para los textos (px). Tipos: "p" puntos de nodos (dueno = id de su cadena; sus
 // propios textos los ignoran), "t" textos colocados, "e" rotulos de compartimento.
-function rejilla() {
-  // Claves numericas (x e y desplazados para que sean positivos): sin cadenas de texto por celda
-  const SESGO = 1 << 20, ANCHO = 1 << 22;
+// Solo se indexan las celdas de la zona visible (con margen de tres pantallas): una caja gigante (un rotulo
+// con el zoom alto) no ocupa miles de celdas fuera de la vista. Las cajas que se consultan (siempre dentro de la
+// zona de culling) encuentran todas sus colisiones; las celdas fuera de la zona nunca tienen candidatos.
+function rejilla(w = 0, h = 0) {
+  // Claves enteras pequenas (Smi, sin numeros en coma flotante): el hash solo reparte cajas entre celdas;
+  // una colision no cambia el resultado, porque choca() compara las cajas reales.
   const m = new Map();
-  const celdas = (b) => {
-    const out = [];
-    const x0 = Math.floor(b.x0 / CELDA), x1 = Math.floor(b.x1 / CELDA);
-    const y0 = Math.floor(b.y0 / CELDA), y1 = Math.floor(b.y1 / CELDA);
-    for (let x = x0; x <= x1; x++) {
-      for (let y = y0; y <= y1; y++) out.push((x + SESGO) * ANCHO + (y + SESGO));
-    }
-    return out;
-  };
+  const M = 3 * Math.max(w, h, 1);
+  const cx0 = Math.floor(-M / CELDA), cx1 = Math.floor((w + M) / CELDA);
+  const cy0 = Math.floor(-M / CELDA), cy1 = Math.floor((h + M) / CELDA);
+  // Rango de celdas de una caja (sin crear listas: esta rejilla se usa miles de veces por cuadro)
+  const rango = (b) => [Math.max(cx0, Math.floor(b.x0 / CELDA)), Math.min(cx1, Math.floor(b.x1 / CELDA)),
+    Math.max(cy0, Math.floor(b.y0 / CELDA)), Math.min(cy1, Math.floor(b.y1 / CELDA))];
   return {
     add(b) {
-      for (const c of celdas(b)) {
-        let l = m.get(c);
-        if (!l) m.set(c, (l = []));
-        l.push(b);
+      const [x0, x1, y0, y1] = rango(b);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          const c = ((x * 73856093) ^ (y * 19349663)) | 0;
+          let l = m.get(c);
+          if (!l) m.set(c, (l = []));
+          l.push(b);
+        }
       }
     },
     choca(b, dueno, margen = 1) {
-      for (const c of celdas(b)) {
-        const l = m.get(c);
-        if (!l) continue;
-        for (const o of l) {
-          if (o.kind === "p" && o.id === dueno) continue;
-          if (b.x0 < o.x1 + margen && o.x0 < b.x1 + margen && b.y0 < o.y1 + margen && o.y0 < b.y1 + margen) return true;
+      const [x0, x1, y0, y1] = rango(b);
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          const l = m.get(((x * 73856093) ^ (y * 19349663)) | 0);
+          if (!l) continue;
+          for (const o of l) {
+            if (o.kind === "p" && o.id === dueno) continue;
+            if (b.x0 < o.x1 + margen && o.x0 < b.x1 + margen && b.y0 < o.y1 + margen && o.y0 < b.y1 + margen) return true;
+          }
         }
       }
       return false;
@@ -178,6 +185,7 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
       const c = cad.porId.get(f.id);
       if (!c) continue;
       const nom = ZONA_TITULO[f.comp] || f.comp;
+      // Elemento creado una vez; solo entra en el DOM cuando se ve (ver actualizar, seccion 6)
       const fg = el("g", {
         class: "fantasma", "data-id": c.id, "data-comp": f.comp, role: "button", tabindex: "0",
         "data-tip": `También ocurre en: ${nom}`, "aria-label": `${c.nombre}: también ocurre en ${nom}. Abrir la ruta`,
@@ -185,7 +193,6 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
         el("circle", { r: 5, class: "fantasma-anillo", stroke: c.color }),
         el("path", { d: "M-3 1 l2 -2 M1 -1 l2 -2", class: "fantasma-enlace", fill: "none", stroke: c.color }),
       ]);
-      g.append(fg);
       fantasmas.push({ el: fg, f, zona: c.zona, comp: f.comp, fam: c.familia });
     }
     return g;
@@ -316,7 +323,7 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     }
 
     // 2) Obstaculos: puntos de los nodos y rotulos de compartimento
-    const rej = rejilla();
+    const rej = rejilla(w, h);
     for (const b of etiquetasMundo) rej.add({ x0: b.x0 * k + tx, x1: b.x1 * k + tx, y0: b.y0 * k + ty, y1: b.y1 * k + ty, kind: "e", id: "" });
     const rPunto = (d) => Math.max(2, Math.min(4.5, d * 0.25));
     for (const e of vis) {
@@ -513,13 +520,14 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
         class: `cad cad-n${nivelDominante(e.d)}${e.sel ? " sel" : ""}${e.c.clave ? " clave" : ""}`,
         tabindex: e.c.id === rov ? "0" : "-1", "data-id": e.c.id, "data-familia": e.c.familia, "data-lod": nivelDominante(e.d), "data-d": e.d.toFixed(2),
         role: "group", "aria-label": `${e.c.nombre}: ${e.c.n} compuestos, ${e.c.pasos} pasos, ${e.c.enzimas} enzimas. Doble clic para acercarte`,
-      }, [el("title", { text: `${e.c.nombre} · ${e.c.n} compuestos, ${e.c.pasos} pasos` })]);
+      });
       // Area de toque minima: 22 px con puntero y 44 px en el movil (lienzo estrecho)
       const minT = w < 700 ? 22 : 11;
       const hw = Math.max((e.caja.x1 - e.caja.x0) / 2, minT), hh = Math.max((e.caja.y1 - e.caja.y0) / 2, minT);
       // Ranura (caja de la cadena): cuadricula visible al alejar; el area de toque es la misma caja
       if (regionRanura(e.c.zona) !== "organulo") gEl.append(el("rect", { x: e.caja.x0, y: e.caja.y0, width: e.caja.x1 - e.caja.x0, height: e.caja.y1 - e.caja.y0, rx: 5, class: "cad-ranura" }));
-      gEl.append(el("rect", { x: e.cx - hw, y: e.cy - hh, width: hw * 2, height: hh * 2, class: "cad-hit" }));
+      // El globo del nombre va en el area de toque (antes un <title> hijo por cadena: 132 elementos mas)
+      gEl.append(el("rect", { x: e.cx - hw, y: e.cy - hh, width: hw * 2, height: hh * 2, class: "cad-hit", ...datosTip(`${e.c.nombre} · ${e.c.n} compuestos, ${e.c.pasos} pasos`) }));
       gEl.append(...e.dirs);
       e.grupo = gEl;
     }
@@ -596,13 +604,16 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     grupoNodos.append(grupoFam);
 
     // Fantasmas: marca por compartimento secundario (solo con detalle: nivel 4 o mas)
+    const fantasmasVis = [];
     for (const f of fantasmas) {
       const c = cad.porId.get(f.el.dataset.id);
       const p = c && posDe(c.id);
       const visible = estado.escena === "celula" && p && capaVisible(f.zona) && capaVisible(f.comp) && !estado.off.has(f.fam) && nivelRef >= 4;
-      f.el.style.display = visible ? "" : "none";
-      if (visible) f.el.setAttribute("transform", `translate(${f.f.x * k + tx} ${f.f.y * k + ty})`);
+      if (!visible) continue;
+      f.el.setAttribute("transform", `translate(${f.f.x * k + tx} ${f.f.y * k + ty})`);
+      fantasmasVis.push(f.el);
     }
+    grupoFant.replaceChildren(...fantasmasVis);
     grupo.classList.toggle("con-sel", !!sel);
     if (enfocada) grupoNodos.querySelector(`g.cad[data-id="${CSS.escape(enfocada)}"]`)?.focus({ preventScroll: true });
     estado.visibles = vis.length;

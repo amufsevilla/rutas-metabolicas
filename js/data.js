@@ -5,7 +5,8 @@ import { DATA_BASE, TEMA_NUMBERS, TEMAS, TIPO_KEYS } from "./config.js";
 import { str, strList, normKey } from "./util.js";
 
 async function readJson(url) {
-  const response = await fetch(url, { cache: "no-cache" });
+  // Cache por defecto: la precarga (index.html) se reutiliza y las visitas repetidas no vuelven a descargar
+  const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }

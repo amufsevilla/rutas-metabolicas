@@ -1,7 +1,8 @@
 // Arranque del mapa interactivo: carga de datos, vista SVG, menu, busqueda y paneles.
 import { cargarModelo, nombreFamilia, normaliza } from "./mapa-modelo.js";
 import { crearVista } from "./mapa-vista.js";
-import { construirCadenas, ZONA_TITULO } from "./cadenas-datos.js";
+import { construirCadenas, reservasNivel2, ZONA_TITULO } from "./cadenas-datos.js";
+import { COLOCACION } from "./layout-estatico.js";
 import { ubicacionDe } from "./ubicaciones.js";
 import { crearCapaCadenas } from "./cadenas-capa.js";
 import { ESCENA_MITOCONDRIA, MIGAS } from "./mapa-escenas.js";
@@ -48,15 +49,7 @@ async function iniciar() {
   const leerJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const [quimica, manifiesto] = await Promise.all([leerJson("assets/quimica.json"), leerJson("assets/extra/manifest.json")]);
   // Reservas del nivel 2: complejos, rotulos y gradiente de H+ de la escena mitocondrial (las cadenas no los pisan)
-  const reservas2 = [
-    ...ESCENA_MITOCONDRIA.nodos.filter((n) => n.tipo === "estructura").map((n) => {
-      const w = n.w ?? 130, h = n.h ?? 56;
-      return { x0: n.x - w / 2 - 8, x1: n.x + w / 2 + 8, y0: n.y - h / 2 - 8, y1: n.y + h / 2 + 8 };
-    }),
-    ...(ESCENA_MITOCONDRIA.zonas || []).map((z) => ({ x0: z.anclaje === "end" ? z.x - 170 : z.x - 6, x1: z.anclaje === "end" ? z.x + 6 : z.x + 170, y0: z.y - 16, y1: z.y + 6 })),
-    ...(ESCENA_MITOCONDRIA.protones || []).map((p) => ({ x0: p.x - 6, x1: p.x + 60, y0: Math.min(p.y1, p.y2) - 6, y1: Math.max(p.y1, p.y2) + 6 })),
-  ];
-  const cad = construirCadenas({ rutas: modelo.rutas, relaciones: modelo.relaciones, colorFamilia: modelo.colorDe, reservas2 });
+  const reservas2 = reservasNivel2();
   // Rotulos completos (un globo para toda la pagina): el mapa lo alimenta con data-tip
   iniciarTooltips({ caja: $("#lienzo-caja") });
   let vista = null;
@@ -72,17 +65,27 @@ async function iniciar() {
     }
     return m;
   };
+  let fichaId = null;   // ruta mostrada en la ficha aunque no este en el mapa
   // Ventana de detalle: se abre al pulsar una cadena (sin mover el mapa)
   let popup = null;
-  const capa = crearCapaCadenas({
+  let cad = null;
+  let capa = null;
+
+  // Primero se dibuja la celula (organulos y compartimentos): sus zonas se conocen sin calcular las cadenas.
+  // Despues se calcula la colocacion de las 132 cadenas (la parte pesada) y se monta su capa sobre el mapa.
+  const zonasCadenas = new Set(modelo.rutas.map((r) => ubicacionDe(r.id).primaria));
+  vista = crearVista({ svg: $("#lienzo"), modelo, alCambiar: (r) => actualizar(r), alFueraMapa: (id) => llevarA(id), cadenas: null, zonas: zonasCadenas });
+  vista.irA("celula");
+  // Deja que el navegador pinte el mapa base antes de la colocacion de las cadenas
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  cad = construirCadenas({ rutas: modelo.rutas, relaciones: modelo.relaciones, colorFamilia: modelo.colorDe, reservas2, precalculado: COLOCACION });
+  capa = crearCapaCadenas({
     cad, overlay: $("#capa-mol"), quimica, manifiesto,
     alSeleccionar: (id) => { vista.seleccionar(id); popup.abrir(id); },
     nombreFamilia,
     margenes: margenesMapa,
   });
-
-  let fichaId = null;   // ruta mostrada en la ficha aunque no este en el mapa
-  vista = crearVista({ svg: $("#lienzo"), modelo, alCambiar: (r) => actualizar(r), alFueraMapa: (id) => llevarA(id), cadenas: capa });
+  vista.adjuntarCadenas(capa);
   popup = crearPopup({
     modelo, cad, quimica, manifiesto, nombreFamilia,
     alCerrar: () => vista.limpiarSeleccion(),
@@ -123,6 +126,8 @@ async function iniciar() {
     $$(".contexto .chip-tejido").forEach((b) => b.addEventListener("click", () => vista.setTejido(vista.estado.tejido === b.dataset.tejido ? null : b.dataset.tejido)));
   }
 
+  let listaRutasLista = false;
+  function asegurarListaRutas() { if (!listaRutasLista) { listaRutasLista = true; construirListaRutas(); } }
   function construirListaRutas() {
     const cont = $("#lista-rutas");
     cont.replaceChildren(...modelo.familias.map((f) => crearEl("details", { class: "grupo-familia", open: f.id === "carbohidratos" }, [
@@ -136,14 +141,14 @@ async function iniciar() {
   // ----- Navegacion entre rutas -----
   // Toda ruta esta en el mapa (su cadena); en el nivel 2 solo las mitocondriales.
   function enEscena(id) {
-    return cad.pos1.has(id);
+    return !!cad?.pos1.has(id);
   }
 
   function llevarA(id) {
     const r = modelo.porId.get(id);
     if (!r) return;
     if (vista.escenaId !== "celula") vista.irA("celula");
-    const t = capa.objetivo(id);
+    const t = capa?.objetivo(id);
     if (t) {
       // Busqueda, menu o lista: el mapa se desplaza (600 ms) y despues se abre la ventana de la ruta
       fichaId = null;
@@ -202,6 +207,8 @@ async function iniciar() {
 
   // Pagina "Regulacion": todas las frases de activacion e inhibicion, por ruta, con busqueda.
   let regLista = [];
+  let regulacionLista = false;
+  function asegurarRegulacion() { if (!regulacionLista) { regulacionLista = true; construirRegulacion(); } }
   function construirRegulacion() {
     regLista = modelo.rutas
       .filter((r) => r.regulacionClasif && (r.regulacionClasif.activa.length || r.regulacionClasif.inhibe.length))
@@ -287,7 +294,7 @@ async function iniciar() {
     const partes = [...MIGAS[escena]];
     const ruta = sel ? modelo.porId.get(sel) : null;
     if (ruta) {
-      const zona = cad.porId.get(sel)?.zona;
+      const zona = cad?.porId.get(sel)?.zona;
       if (zona && ZONA_TITULO[zona]) partes.push(ZONA_TITULO[zona]);
       partes.push(ruta.nombre);
     }
@@ -464,6 +471,9 @@ async function iniciar() {
   // ----- Menu lateral (secciones) y cajon en moviles -----
   function mostrarSeccion(nombre) {
     const seccion = nombre === "capas" ? "mapa" : nombre;
+    // Listas grandes (132 rutas, frases de regulacion): se construyen la primera vez que se abre su seccion
+    if (seccion === "rutas") asegurarListaRutas();
+    if (seccion === "regulacion") asegurarRegulacion();
     $$(".menu-item").forEach((b) => {
       if (b.dataset.vista === nombre) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
@@ -559,12 +569,10 @@ async function iniciar() {
 
   construirFamilias();
   construirTejidos();
-  construirListaRutas();
-  construirRegulacion();
   $("#reg-buscar").addEventListener("input", (e) => pintarRegulacion(e.target.value));
   renderConexiones(null);
   activarPestana("ficha");
-  vista.irA("celula");
+  actualizar(vista.resumen());
   window.addEventListener("resize", () => actualizar(vista.resumen()));
   window.__mapa = { vista, modelo, llevarA, chains: capa, cadenas: cad };
   svgEl.setAttribute("data-listo", "1");

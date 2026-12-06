@@ -556,10 +556,23 @@ function moleculaEl(item, ctx) {
     });
     caja.append(img);
     // Imagen local casi vacia (menos de 1 KB): se muestra la ficha de texto con el nombre.
+    // La comprobacion pide el archivo: se hace solo al acercarse la tarjeta a la vista (no todas a la vez al cargar).
     if (item.cid) {
-      fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => {
-        if (b && b.size < MOL_VACIO_BYTES) caja.replaceChildren(textoTile(item.nombre, item.acronimo));
-      }).catch(() => {});
+      const comprueba = () => {
+        fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+          if (b && b.size < MOL_VACIO_BYTES) caja.replaceChildren(textoTile(item.nombre, item.acronimo));
+        }).catch(() => {});
+      };
+      if (typeof IntersectionObserver === "function") {
+        const vigila = new IntersectionObserver((entradas) => {
+          if (!entradas.some((x) => x.isIntersecting)) return;
+          vigila.disconnect();
+          comprueba();
+        }, { rootMargin: "300px 0px" });
+        vigila.observe(caja);
+      } else {
+        comprueba();
+      }
     }
   }
   const nombre = el("span", { class: "mol-nombre" },

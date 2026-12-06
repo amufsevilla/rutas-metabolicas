@@ -47,6 +47,8 @@ export const LISO = [
 ];
 
 function enE(e, x, y, s = 1) {
+  // Descarte rapido por la caja de la elipse (fuera de la caja no puede estar dentro): evita el calculo completo
+  if (Math.abs(x - e.cx) > e.rx * s || Math.abs(y - e.cy) > e.ry * s) return false;
   const dx = (x - e.cx) / (e.rx * s), dy = (y - e.cy) / (e.ry * s);
   return dx * dx + dy * dy <= 1;
 }

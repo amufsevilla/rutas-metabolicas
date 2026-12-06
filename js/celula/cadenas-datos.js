@@ -8,23 +8,33 @@
 import { capitalizar } from "../util.js";
 import { TAXONOMIA, ubicacionDe } from "./ubicaciones.js";
 import { CAJA_COMPARTIMENTO, dentroCompartimento, cajasEtiquetas, anclaFantasma, CELULA, BANDA, BANDA_ZONAS, FRANJA_PM } from "./organulos.js";
+import { ESCENA_MITOCONDRIA } from "./mapa-escenas.js";
 
 // ----- Utilidades de texto (locales: sin importar el DOM) -----
+// Funciones puras de texto: se memorizan (los mismos textos se normalizan una y otra vez al armar las cadenas)
+const MEMO_MAX = 20000;
+const memoNormKey = new Map();
 export function normKey(valor) {
-  return String(valor ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  const clave = String(valor ?? "");
+  let r = memoNormKey.get(clave);
+  if (r === undefined) {
+    r = clave.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    if (memoNormKey.size < MEMO_MAX) memoNormKey.set(clave, r);
+  }
+  return r;
 }
 
 const RELLENO = /^(no (esta |estan )?(indicad[oa]s?|especificad[oa]s?|disponible)|ninguno|ninguna|n\/?a|-+|—|sin datos?)/i;
+const memoCampo = new Map();
 // Campo de paso sin dato ("No indicada en el texto", "Ninguno indicado") -> ""
 export function campoLimpio(texto) {
-  const s = String(texto ?? "").replace(/\s*\((?:[^()]*\s)?no (?:esta |estan )?(?:indicad|especificad)[a-záéíóúñ]*(?:\s[^()]*)?\)/gi, "").replace(/\s{2,}/g, " ").trim();
-  if (!s || RELLENO.test(normKey(s))) return "";
-  return s;
+  const clave = String(texto ?? "");
+  let r = memoCampo.get(clave);
+  if (r !== undefined) return r;
+  const s = clave.replace(/\s*\((?:[^()]*\s)?no (?:esta |estan )?(?:indicad|especificad)[a-záéíóúñ]*(?:\s[^()]*)?\)/gi, "").replace(/\s{2,}/g, " ").trim();
+  r = !s || RELLENO.test(normKey(s)) ? "" : s;
+  if (memoCampo.size < MEMO_MAX) memoCampo.set(clave, r);
+  return r;
 }
 
 // Partes de un compuesto: "DHAP y gliceraldehído-3-fosfato" -> ["DHAP", "gliceraldehído-3-fosfato"]
@@ -289,7 +299,29 @@ export const PREFERENCIA2 = {
 export function empaquetar(items, regiones, prefer, { paso = 4, holgura = 2, bloqueos = [] } = {}) {
   const porId = new Map(regiones.map((r) => [r.id, r]));
   const colocadas = new Map();
-  const ocupadas = [];
+  // Ocupadas por rejilla de celdas (por el centro de cada caja): la comprobacion de solape solo mira las celdas
+  // que pueden contener una caja que choque (mismo resultado que recorrer todas, sin el coste cuadratico).
+  const LADO = 64;
+  const maxW = items.reduce((m, it) => Math.max(m, it.w), 0), maxH = items.reduce((m, it) => Math.max(m, it.h), 0);
+  const celdas = new Map();
+  const clave = (cx, cy) => cx * 100003 + cy;
+  const hayOcupada = (x, y, w, h) => {
+    const rx = (w + maxW) / 2 + holgura, ry = (h + maxH) / 2 + holgura;
+    for (let cx = Math.floor((x - rx) / LADO); cx <= Math.floor((x + rx) / LADO); cx++) {
+      for (let cy = Math.floor((y - ry) / LADO); cy <= Math.floor((y + ry) / LADO); cy++) {
+        const l = celdas.get(clave(cx, cy));
+        if (!l) continue;
+        for (const o of l) if (Math.abs(o.x - x) < (o.w + w) / 2 + holgura && Math.abs(o.y - y) < (o.h + h) / 2 + holgura) return true;
+      }
+    }
+    return false;
+  };
+  const guarda = (o) => {
+    const k = clave(Math.floor(o.x / LADO), Math.floor(o.y / LADO));
+    let l = celdas.get(k);
+    if (!l) celdas.set(k, (l = []));
+    l.push(o);
+  };
   const orden = [...items].sort((a, b) => b.area - a.area || (a.id < b.id ? -1 : 1));
   const sin = [];
   for (const it of orden) {
@@ -307,10 +339,9 @@ export function empaquetar(items, regiones, prefer, { paso = 4, holgura = 2, blo
           if (!dentroCaja(reg, x, y, hw, hh)) continue;
           // La caja entera no puede pisar un bloqueo (complejos, rotulos de la escena)
           if (bloqueos.some((r) => x - hw < r.x1 + holgura && x + hw > r.x0 - holgura && y - hh < r.y1 + holgura && y + hh > r.y0 - holgura)) continue;
-          const bloquea = ocupadas.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 + holgura && Math.abs(o.y - y) < (o.h + h) / 2 + holgura);
-          if (bloquea) continue;
+          if (hayOcupada(x, y, w, h)) continue;
           colocadas.set(it.id, { x, y, region: rid });
-          ocupadas.push({ x, y, w, h });
+          guarda({ x, y, w, h });
           hecho = true;
           break;
         }
@@ -481,13 +512,71 @@ export function esPrincipal(de, a) { return CLAVES_PRINCIPALES.has([de, a].sort(
 
 // Modelo de cadenas: cadenas, colocacion (niveles 1 y 2), relaciones entre cadenas con su punto de union.
 // rutas: modelo.rutas (con familia y regulacionClasif); relaciones: data/relaciones.json.
-export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb9c9", reservas2 = [] }) {
+// Reservas del nivel 2 (complejos, rotulos y gradiente de H+ de la escena mitocondrial): las cadenas no las pisan
+export function reservasNivel2() {
+  return [
+    ...ESCENA_MITOCONDRIA.nodos.filter((n) => n.tipo === "estructura").map((n) => {
+      const w = n.w ?? 130, h = n.h ?? 56;
+      return { x0: n.x - w / 2 - 8, x1: n.x + w / 2 + 8, y0: n.y - h / 2 - 8, y1: n.y + h / 2 + 8 };
+    }),
+    ...(ESCENA_MITOCONDRIA.zonas || []).map((z) => ({ x0: z.anclaje === "end" ? z.x - 170 : z.x - 6, x1: z.anclaje === "end" ? z.x + 6 : z.x + 170, y0: z.y - 16, y1: z.y + 6 })),
+    ...(ESCENA_MITOCONDRIA.protones || []).map((p) => ({ x0: p.x - 6, x1: p.x + 60, y0: Math.min(p.y1, p.y2) - 6, y1: Math.max(p.y1, p.y2) + 6 })),
+  ];
+}
+
+// Huella (FNV-1a) de lo que la colocacion usa: id, zona, familia, tamano, fantasmas y reservas. Si coincide con la de
+// layout-estatico.js, la colocacion precalculada es la que daria el empaquetador (tests/check_celula.py lo comprueba).
+export function huellaColocacion(lista, reservas2 = []) {
+  const texto = JSON.stringify([lista.map((c) => {
+    const b = cajaEmpaquetado({ ...c, geo: undefined });   // geometria por defecto (sin la cacheada tras colocar)
+    return [c.id, c.zona, c.familia, !!c.clave, c.n, c.pasos, c.secundarias || [], b.x1 - b.x0, b.y1 - b.y0];
+  }), reservas2]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16);
+}
+
+// Colocacion precalculada (layout-estatico.js, objeto COLOCACION): mismas posiciones que colocarEnVivo, sin empaquetar
+function colocacionPrecalculada(porId, datos) {
+  const pos1 = new Map();
+  for (const [id, p] of datos.pos1) {
+    pos1.set(id, { ...p });
+    // Solo las cadenas de filas (con ancho) tienen geometria en su ranura real (ver colocarEnVivo)
+    if (p.w !== undefined) porId.get(id).geo = geometriaCadena(porId.get(id), p.w, p.h);
+  }
+  for (const c of porId.values()) if (!c.geo) geometriaCadena(c);   // geometria por defecto del resto (como colocarEnVivo)
+  return {
+    pos1,
+    sin1: datos.sin1.slice(),
+    pos2: new Map(datos.pos2.map(([id, p]) => [id, { ...p }])),
+    sin2: datos.sin2.slice(),
+    rotulosFam: datos.rotulosFam.map((r) => ({ ...r })),
+    fantasmas: datos.fantasmas.map((f) => ({ ...f })),
+    precalculada: true,
+  };
+}
+
+// Modelo de cadenas. precalculado: objeto COLOCACION de layout-estatico.js (se usa si su huella coincide con los
+// datos; null o false calcula la colocacion en vivo).
+export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb9c9", reservas2 = [], precalculado = null }) {
   const lista = rutas.map((r) => {
     const c = cadenaDe(r, r.familia, colorFamilia(r.familia));
     c.clave = CLAVE_RUTAS.has(r.id);
     return c;
   });
   const porId = new Map(lista.map((c) => [c.id, c]));
+  const col = precalculado && precalculado.huella === huellaColocacion(lista, reservas2)
+    ? colocacionPrecalculada(porId, precalculado)
+    : colocarEnVivo(lista, porId, reservas2);
+  const rels = relaciones
+    .filter((e) => porId.has(e.de) && porId.has(e.a) && e.de !== e.a)
+    .map((e, i) => ({ i, de: e.de, a: e.a, metabolito: e.metabolito || "", tipo: e.tipo || "" }));
+  const zonas = new Set(lista.map((c) => c.zona));
+  return { lista, porId, pos1: col.pos1, sin1: col.sin1, pos2: col.pos2, sin2: col.sin2, relaciones: rels, fantasmas: col.fantasmas, zonas, rotulosFam: col.rotulosFam, precalculada: col.precalculada };
+}
+
+// Colocacion en vivo (empaquetador): niveles 1 y 2 y fantasmas
+function colocarEnVivo(lista, porId, reservas2) {
   const itemsDe = (conjunto) => conjunto.map((c) => {
     const b = cajaEmpaquetado(c);
     return { id: c.id, w: b.x1 - b.x0, h: b.y1 - b.y0, area: (b.x1 - b.x0) * (b.y1 - b.y0), zona: c.zona };
@@ -532,12 +621,8 @@ export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb
   sin1 = sin1.concat(r1.sin);
   const mito = lista.filter((c) => ZONAS_MITO.has(c.zona));
   const r2 = empaquetar(itemsDe(mito), regionesNivel2(reservas2), (it) => preferenciaNivel2(it.zona), { bloqueos: reservas2 });
-  const rels = relaciones
-    .filter((e) => porId.has(e.de) && porId.has(e.a) && e.de !== e.a)
-    .map((e, i) => ({ i, de: e.de, a: e.a, metabolito: e.metabolito || "", tipo: e.tipo || "" }));
   const fantasmas = colocarFantasmas(lista, pos1);
-  const zonas = new Set(lista.map((c) => c.zona));
-  return { lista, porId, pos1, sin1, pos2: r2.colocadas, sin2: r2.sin, relaciones: rels, fantasmas, zonas, rotulosFam };
+  return { pos1, sin1, pos2: r2.colocadas, sin2: r2.sin, fantasmas, rotulosFam, precalculada: false };
 }
 
 // Fantasmas (compartimentos secundarios): un punto libre dentro del compartimento, sin pisar cartas
@@ -550,22 +635,52 @@ export function colocarFantasmas(lista, pos1) {
     cajas.push({ x0: p.x - hw - 10, x1: p.x + hw + 10, y0: p.y - hh - 10, y1: p.y + hh + 10 });
   }
   const etiq = cajasEtiquetas();
-  const usados = [];
+  // Rejillas de celdas para las comprobaciones de punto (mismo resultado que recorrer las listas completas)
+  const LADO = 64;
+  const rejillaCajas = (lista2, margen) => {
+    const m = new Map();
+    for (const b of lista2) {
+      for (let cx = Math.floor((b.x0 - margen) / LADO); cx <= Math.floor((b.x1 + margen) / LADO); cx++) {
+        for (let cy = Math.floor((b.y0 - margen) / LADO); cy <= Math.floor((b.y1 + margen) / LADO); cy++) {
+          const k = cx * 100003 + cy;
+          if (!m.has(k)) m.set(k, []);
+          m.get(k).push(b);
+        }
+      }
+    }
+    return m;
+  };
+  const indCajas = rejillaCajas(cajas, 0), indEtiq = rejillaCajas(etiq, 16);
+  const enCelda = (m, x, y) => m.get(Math.floor(x / LADO) * 100003 + Math.floor(y / LADO)) || [];
+  const pisa = (x, y) => enCelda(indCajas, x, y).some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) || enCelda(indEtiq, x, y).some((b) => x > b.x0 - 16 && x < b.x1 + 16 && y > b.y0 - 16 && y < b.y1 + 16);
+  const usadosIdx = new Map();
+  const cercaUsado = (x, y) => {
+    const cx0 = Math.floor((x - 26) / LADO), cx1 = Math.floor((x + 26) / LADO), cy0 = Math.floor((y - 26) / LADO), cy1 = Math.floor((y + 26) / LADO);
+    for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+      const l = usadosIdx.get(cx * 100003 + cy);
+      if (l && l.some((u) => Math.hypot(u.x - x, u.y - y) < 26)) return true;
+    }
+    return false;
+  };
+  const usadosAdd = (pt) => {
+    const k = Math.floor(pt.x / LADO) * 100003 + Math.floor(pt.y / LADO);
+    if (!usadosIdx.has(k)) usadosIdx.set(k, []);
+    usadosIdx.get(k).push(pt);
+  };
   const out = [];
-  const pisa = (x, y) => cajas.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) || etiq.some((b) => x > b.x0 - 16 && x < b.x1 + 16 && y > b.y0 - 16 && y < b.y1 + 16);
   for (const c of lista) {
     (c.secundarias || []).forEach((comp, k) => {
       const caja = CAJA_COMPARTIMENTO[comp];
       let hallado = null;
       if (caja) {
         const ok = (x, y) => [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([dx, dy]) => dentroCompartimento(comp, x + dx, y + dy))
-          && !pisa(x, y) && !usados.some((u) => Math.hypot(u.x - x, u.y - y) < 26);
+          && !pisa(x, y) && !cercaUsado(x, y);
         search: for (let y = caja.y0 + 10; y <= caja.y1 - 10; y += 6) for (let x = caja.x0 + 10; x <= caja.x1 - 10; x += 6) {
           if (ok(x, y)) { hallado = { x, y }; break search; }
         }
       }
       const pt = hallado ?? anclaFantasma(comp, k);
-      usados.push(pt);
+      usadosAdd(pt);
       out.push({ id: c.id, comp, x: Math.round(pt.x), y: Math.round(pt.y) });
     });
   }

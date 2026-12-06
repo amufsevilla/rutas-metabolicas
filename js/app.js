@@ -157,7 +157,8 @@ window.addEventListener("popstate", render);
 // funcionando con fichas de texto.
 async function loadJson(url) {
   try {
-    const response = await fetch(url, { cache: "no-cache" });
+    // Sin cache: "no-cache" pediria cada vez una revalidacion; la precarga de index.html ya cubre la descarga
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch {

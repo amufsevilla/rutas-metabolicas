@@ -5,6 +5,9 @@
 const NS = "http://www.w3.org/2000/svg";
 import * as O from "./organulos.js";
 
+// Subruta de un circulo (radio r) en (cx, cy): se unen en un solo <path> (mismo relleno que un <circle>)
+const circuloD = (cx, cy, r) => `M${cx} ${Number(cy) - r}a${r} ${r} 0 1 0 0 ${2 * r}a${r} ${r} 0 1 0 0 ${-2 * r}`;
+
 export function el(tag, attrs = {}, hijos = []) {
   const n = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -121,19 +124,20 @@ export function dibujarOrganulos({ sinUbicacion = true } = {}) {
     el("ellipse", { cx: R.cx, cy: R.cy, rx: R.rx, ry: R.ry, class: "org-rer-anillo", fill: "none" }),
     el("ellipse", { cx: R.cx, cy: R.cy, rx: R.rx - R.w / 2 + 3, ry: R.ry - R.w / 2 + 3, class: "org-rer-lamina", fill: "none" }),
   );
-  const pts = [];
+  // Ribosomas: un solo trazo por grupo (antes un circulo por ribosoma: 86 elementos)
+  let dPts = "";
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2;
-    pts.push(el("circle", { cx: (R.cx + Math.cos(a) * R.rx).toFixed(1), cy: (R.cy + Math.sin(a) * R.ry).toFixed(1), r: 2, class: "ribosoma" }));
+    dPts += circuloD((R.cx + Math.cos(a) * R.rx).toFixed(1), (R.cy + Math.sin(a) * R.ry).toFixed(1), 2);
   }
-  rug.append(...pts);
+  rug.append(el("path", { d: dPts, class: "ribosoma" }));
   rug.append(el("ellipse", { cx: RUGOSO.cx, cy: RUGOSO.cy, rx: RUGOSO.rx, ry: RUGOSO.ry, class: "org-cuerpo org-rer-cuerpo", fill: "url(#g-org-rugoso)" }));
-  const puntos = [];
+  let dPuntos = "";
   for (let i = 0; i < 46; i++) {
     const a = (i * 2.399), r = Math.sqrt((i + 0.5) / 46) * 0.8;
-    puntos.push(el("circle", { cx: (RUGOSO.cx + Math.cos(a) * RUGOSO.rx * r).toFixed(1), cy: (RUGOSO.cy + Math.sin(a) * RUGOSO.ry * r).toFixed(1), r: 1.9, class: "ribosoma" }));
+    dPuntos += circuloD((RUGOSO.cx + Math.cos(a) * RUGOSO.rx * r).toFixed(1), (RUGOSO.cy + Math.sin(a) * RUGOSO.ry * r).toFixed(1), 1.9);
   }
-  rug.append(...puntos);
+  rug.append(el("path", { d: dPuntos, class: "ribosoma" }));
   grupo.append(rug);
   for (const p of LISO) {
     const liso = el("g", { class: "org org-liso" });

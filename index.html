@@ -21,6 +21,32 @@
     } catch (e) { /* almacenamiento bloqueado */ }
   </script>
   <link rel="stylesheet" href="css/style.css">
+  <!-- Modulos y datos de la portada y las rutas: se piden desde el primer momento (en paralelo, sin cadena de imports) -->
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/model.js">
+  <link rel="modulepreload" href="js/router.js">
+  <link rel="modulepreload" href="js/home.js">
+  <link rel="modulepreload" href="js/pathway.js">
+  <link rel="modulepreload" href="js/quiz.js">
+  <link rel="modulepreload" href="js/compuestos.js">
+  <link rel="modulepreload" href="js/panel.js">
+  <link rel="modulepreload" href="js/catalogo.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="modulepreload" href="js/hovercard.js">
+  <link rel="preload" href="data/tema13.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema14.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema15.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema16.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema17.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema18.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema19.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema20.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/relaciones.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/quimica.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/mol/sizes.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/extra/manifest.json" as="fetch" crossorigin>
 </head>
 <body>
   <header class="top">

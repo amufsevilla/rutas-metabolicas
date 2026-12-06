@@ -26,9 +26,12 @@ let timer = 0;
 let arrastre = null;        // origen del gesto tactil: si se mueve, el globo se cierra
 const esenciales = new Map(); // clave del nombre -> miniatura (assets/mol/<cid>.png)
 
+let mqGrueso;   // MediaQueryList de (pointer: coarse), creada al primer uso
 // Zona minima de toque en px de pantalla: 44 con puntero grueso, 24 con raton
 export function toquePx() {
-  return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 44 : 24;
+  // Consulta cacheada: se llama por cada rotulo al dibujar la capa de cadenas (cientos de veces por cuadro)
+  if (mqGrueso === undefined) mqGrueso = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)") : null;
+  return mqGrueso && mqGrueso.matches ? 44 : 24;
 }
 
 // Zona de toque (coordenadas de mundo) de una caja: como minimo toquePx() px de pantalla, con el
@@ -230,3 +233,4 @@ export function iniciarTooltips({ caja: contenedor = null } = {}) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && objetivo) ocultar(); });
   window.addEventListener("resize", () => { if (objetivo) posicionar(); });
 }
+

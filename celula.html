@@ -7,7 +7,23 @@
   <title>Mapa interactivo del metabolismo humano · Célula</title>
   <link rel="icon" href="assets/favicon-32.png" type="image/png">
   <link rel="stylesheet" href="css/celula.css">
-  <!-- Datos del mapa: se piden desde el primer momento, en paralelo con los modulos (antes, tras evaluarlos) -->
+  <!-- Modulos del mapa (grafo completo): se piden desde el primer momento, sin esperar a cada nivel de import -->
+  <link rel="modulepreload" href="js/celula/main.js">
+  <link rel="modulepreload" href="js/celula/mapa-modelo.js">
+  <link rel="modulepreload" href="js/celula/mapa-vista.js">
+  <link rel="modulepreload" href="js/celula/cadenas-datos.js">
+  <link rel="modulepreload" href="js/celula/ubicaciones.js">
+  <link rel="modulepreload" href="js/celula/cadenas-capa.js">
+  <link rel="modulepreload" href="js/celula/mapa-escenas.js">
+  <link rel="modulepreload" href="js/celula/tooltip.js">
+  <link rel="modulepreload" href="js/celula/popup.js">
+  <link rel="modulepreload" href="js/celula/mapa-regulacion.js">
+  <link rel="modulepreload" href="js/celula/mapa-enrutado.js">
+  <link rel="modulepreload" href="js/celula/mapa-arte.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="modulepreload" href="js/celula/organulos.js">
+  <link rel="modulepreload" href="js/hovercard.js">
+  <!-- Datos del mapa: se piden en paralelo con los modulos (antes, tras evaluarlos) -->
   <link rel="preload" href="data/relaciones.json" as="fetch" crossorigin>
   <link rel="preload" href="data/tema13.json" as="fetch" crossorigin>
   <link rel="preload" href="data/tema14.json" as="fetch" crossorigin>
@@ -17,6 +33,7 @@
   <link rel="preload" href="data/tema18.json" as="fetch" crossorigin>
   <link rel="preload" href="data/tema19.json" as="fetch" crossorigin>
   <link rel="preload" href="data/tema20.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/esenciales.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/quimica.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/extra/manifest.json" as="fetch" crossorigin>
 </head>
