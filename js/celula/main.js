@@ -297,6 +297,10 @@ async function iniciar() {
       return crearEl("li", {}, [crearEl("button", { type: "button", class: "migas-btn", text: t, ...datosTip(t, "Volver a la vista general"), onclick: () => (ruta ? vista.limpiarSeleccion() : vista.irA("celula")) })]);
     });
     $("#migas").replaceChildren(...items.flatMap((li, i) => (i ? [crearEl("li", { class: "sep", "aria-hidden": "true", text: "›" }), li] : [li])));
+    // Ruta completa en el globo de la barra (si una parte se recorta con puntos suspensivos)
+    const ol = $("#migas");
+    ol.title = partes.join(" › ");
+    ol.setAttribute("aria-label", partes.join(" › "));
   }
 
   // Indicador: zoom relativo (x1 = vista inicial, logaritmico en la barra) y nivel de detalle

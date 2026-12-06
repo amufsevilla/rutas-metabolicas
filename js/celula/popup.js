@@ -51,13 +51,22 @@ export function crearPopup({ modelo, cad, quimica = {}, manifiesto = {}, nombreF
     const pasos = [];
     c.nodos.forEach((nd, i) => {
       const src = imagenDe(nd.base, quimica, manifiesto);
-      const img = src ? crear("img", { src, alt: nd.nombre, draggable: "false", class: "popup-img", loading: "eager" }) : null;
-      if (img) img.addEventListener("error", () => img.remove());
-      const losa = crear("div", { class: "popup-losa", "aria-hidden": "true", text: src ? "" : nd.full || nd.nombre });
-      pasos.push(crear("figure", { class: "popup-paso", ...datosTip(nd.full || nd.nombre, i === 0 ? "Sustrato" : `Producto del paso ${i}`) }, [
+      // Casilla de la estructura: marcador con el nombre (mismo tamano que la imagen) hasta que la imagen decodifica
+      // (fundido, sin salto de diseno). Sin imagen, la losa con el nombre.
+      const nombre = nd.full || nd.nombre;
+      const casilla = crear("div", { class: src ? "popup-foto pendiente" : "popup-losa", "aria-hidden": "true" }, src ? [crear("span", { class: "popup-foto-txt", text: nombre })] : [document.createTextNode(nombre)]);
+      if (src) {
+        const img = crear("img", { src, alt: "", draggable: "false", class: "popup-img", decoding: "async", loading: "eager" });
+        const listo = () => { casilla.classList.remove("pendiente"); img.classList.add("lista"); };
+        const sinImagen = () => { img.remove(); casilla.className = "popup-losa"; casilla.replaceChildren(document.createTextNode(nombre)); };
+        img.addEventListener("error", sinImagen);
+        if (img.decode) img.decode().then(listo, () => {}); else img.addEventListener("load", listo);
+        casilla.append(img);
+      }
+      pasos.push(crear("figure", { class: "popup-paso", ...datosTip(nombre, i === 0 ? "Sustrato" : `Producto del paso ${i}`) }, [
         crear("span", { class: "popup-num", text: String(i + 1) }),
-        img || losa,
-        crear("figcaption", { text: nd.full || nd.nombre }),
+        casilla,
+        crear("figcaption", { text: nombre }),
       ]));
       const f = c.flechas[i];
       if (f) {

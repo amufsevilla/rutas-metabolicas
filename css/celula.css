@@ -153,14 +153,14 @@ a { color: var(--acento); }
 /* Barra de herramientas del mapa: migas, contexto tisular, minimapa (cortos) y zoom. Ningun control flota sobre el lienzo. */
 .migas { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 8px 14px 0; }
 .migas ol { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: 14px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
-.migas li { white-space: nowrap; min-width: 0; }
+.migas li { white-space: nowrap; min-width: 0; display: flex; align-items: center; }
 .migas li.sep { color: var(--texto-2); }
 .migas-btn, .migas span { min-height: 36px; display: inline-flex; align-items: center; padding: 0 6px; border: 0; background: none; border-radius: 8px; color: var(--texto-2); }
 .migas span[aria-current] { color: var(--texto); font-weight: 650; }
 .migas-btn:hover { background: var(--panel-2); }
 /* Cada parte de las migas se recorta con puntos suspensivos (el texto completo va en el globo) */
 .migas li { overflow: hidden; }
-.migas-btn, .migas-txt { display: inline-block; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.migas-btn, .migas-txt { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .migas li.migas-fin { flex: 0 1 auto; }
 /* Ultima miga (la ubicacion actual): se recorta con puntos suspensivos, nunca a mitad de palabra sin marca */
 .migas li > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -221,9 +221,8 @@ a { color: var(--acento); }
 /* Contexto tisular: en la barra de migas (no tapa el lienzo) */
 .contexto {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto;
-  background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 6px;
 }
-.contexto-tit { font-size: 13px; padding: 0 6px; color: var(--texto-2); }
+.menu .contexto .chip-tejido { flex: 1 1 auto; }
 .contexto .chip-tejido { min-height: 36px; padding: 0 12px; }
 
 /* Paneles del nivel 2 (escritorio: bajo el mapa) */
@@ -511,6 +510,8 @@ a { color: var(--acento); }
 #lienzo.movil .fam-mas-txt,
 #lienzo.movil .txt-zoom,
 #lienzo.movil .chip-lista-txt { font-size: 42px; }
+/* Movil: el titulo de la membrana plasmatica va dentro de su franja (el texto de 42 unidades pisaba el borde superior) */
+#lienzo.movil .zona-mem { font-size: 22px; transform: translateY(24px); }
 #lienzo.movil .insignia text { font-size: 40px; }
 #lienzo.movil .fam-mas-txt { font-weight: 650; }
 #lienzo.movil .chip-lista-txt { font-weight: 600; }
@@ -685,6 +686,14 @@ a { color: var(--acento); }
 .popup-cadena { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 4px; }
 .popup-paso { margin: 0; width: 96px; display: flex; flex-direction: column; align-items: center; position: relative; }
 .popup-img { width: 88px; height: 88px; object-fit: contain; background: #fff; border-radius: 8px; }
+/* Casilla de la estructura: marcador con el nombre hasta que la imagen decodifica (fundido, mismo tamano) */
+.popup-foto { position: relative; width: 88px; height: 88px; box-sizing: border-box; border-radius: 8px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--linea); display: flex; align-items: center; justify-content: center; padding: 6px; text-align: center; }
+.popup-foto-txt { font-size: 11px; line-height: 1.15; font-weight: 600; color: var(--texto-2); overflow-wrap: anywhere; }
+.popup-foto .popup-img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.2s ease; }
+.popup-foto .popup-img.lista { opacity: 1; }
+.popup-foto.pendiente .popup-foto-txt { animation: pulso-foto 1.4s ease-in-out infinite; }
+@keyframes pulso-foto { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .popup-foto.pendiente .popup-foto-txt { animation: none; } .popup-foto .popup-img { transition: none; } }
 .popup-losa { width: 88px; height: 88px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--linea); box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; line-height: 1.15; font-weight: 600; text-align: center; color: var(--texto); overflow: hidden; overflow-wrap: anywhere; }
 .popup-paso figcaption { font-size: 12px; text-align: center; line-height: 1.2; max-width: 96px; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .popup-num { position: absolute; top: -6px; left: 0; background: var(--nodo-fondo); color: var(--texto); border: 1px solid var(--acento); border-radius: 10px; font-size: 11px; padding: 0 6px; line-height: 16px; }
@@ -726,4 +735,6 @@ a { color: var(--acento); }
 #lienzo.zoom-profundo .capa-fondo [filter] { filter: none; }
 /* Rotulos de familia del citosol y ranura de cada cadena (cuadricula ordenada por familias) */
 .capa-cadenas .cad-fam { fill: var(--texto); font-family: var(--fuente); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; opacity: 0.85; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 2px; pointer-events: none; }
-.capa-cadenas .cad-ranura { fill: var(--panel); fill-opacity: 0.35; stroke: var(--membrana); stroke-opacity: 0.22; stroke-width: 1; pointer-events: none; }
+/* Ranura: fondo tenue; el contorno solo al pasar el raton o al seleccionar la cadena (1 px en pantalla) */
+.capa-cadenas .cad-ranura { fill: var(--panel); fill-opacity: 0.35; stroke: var(--membrana); stroke-opacity: 0; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; transition: stroke-opacity 0.15s; }
+.capa-cadenas g.cad:hover .cad-ranura, .capa-cadenas g.cad:focus-visible .cad-ranura, .capa-cadenas g.cad.sel .cad-ranura { stroke-opacity: 0.45; }

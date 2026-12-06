@@ -118,15 +118,38 @@ function ajustaTitulo(t, fs, ancho) {
   return n >= 4 ? t.slice(0, n).trimEnd() + "…" : null;
 }
 
-function partir(t, max) {
-  const s = String(t);
-  if (s.length <= max) return [s];
-  const corte = s.lastIndexOf(" ", max);
-  const a = corte > 3 ? s.slice(0, corte) : s.slice(0, max);
-  const resto = s.slice(a.length).trim();
-  return [a, resto.length > max ? `${resto.slice(0, Math.max(1, max - 1))}…` : resto];
+// Partir un texto en lineas de hasta `max` caracteres. Solo corta entre palabras o tras un guion (nunca dentro de
+// una palabra): una palabra mas larga que la linea ocupa su propia linea. Si no caben `lineas`, la ultima acaba en '…'.
+const MAX_LINEAS = 3;
+function partir(t, max, lineas = MAX_LINEAS) {
+  const trozos = String(t).match(/[^ -]+[ -]?|[ -]+/g) || [String(t)];
+  const out = [];
+  let cur = "";
+  for (const tr of trozos) {
+    if (cur.trim() && (cur + tr).trimEnd().length > max) { out.push(cur.trimEnd()); cur = tr; }
+    else cur += tr;
+  }
+  if (cur.trim()) out.push(cur.trimEnd());
+  if (out.length <= lineas) return out;
+  const corto = out.slice(0, lineas);
+  corto[lineas - 1] = `${corto[lineas - 1]}…`;   // la ultima linea indica que sigue (el nombre completo va en el globo)
+  return corto;
 }
 const recorta = (t, max) => (String(t).length > max ? `${String(t).slice(0, Math.max(1, max - 1)).trimEnd()}…` : String(t));
+// Recorte de una pastilla: hasta la ultima palabra (o guion) que quepa, con '…'. Nunca corta una palabra; null si
+// ni la primera cabe.
+function recortaPalabras(t, max) {
+  const s = String(t);
+  if (s.length <= max) return s;
+  const trozos = s.match(/[^ -]+[ -]?/g) || [s];
+  let out = "";
+  for (const tr of trozos) {
+    if ((out + tr).trimEnd().length + 1 > max) break;
+    out += tr;
+  }
+  out = out.trimEnd();
+  return out ? `${out}…` : null;
+}
 
 export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, alSeleccionar = () => {}, nombreFamilia = (f) => f, margenes = () => ({ l: 0, r: 0, t: 0, b: 0 }) }) {
   const estado = { escena: "celula", sel: null, off: new Set(), k: 1, tx: 0, ty: 0, w: 1, h: 1, lod: 0, tier: 0, nivel: "Orgánulos", visibles: 0, rels: 0, gesto: false };
@@ -283,12 +306,13 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
       const x0 = (p.x - hw) * k + tx, x1 = (p.x + hw) * k + tx;
       const y0 = (p.y - hh) * k + ty, y1 = (p.y + hh) * k + ty;
       if (x1 < -mc || x0 > w + mc || y1 < -mc || y0 > h + mc) continue;
-      const d = espaciado(c) * k;
+      const d = espaciado(c) * k;       // espaciado de detalle (niveles de zoom)
+      const dx = (G.sx || d / k) * k;   // espaciado real en pantalla: ancho disponible para los rotulos
       const a = bandasDetalle(d);
       // Las estructuras y cofactores no desaparecen al llegar al nivel 8 (se suman las insignias y el enlace)
       a[7] = Math.max(a[7], a[8]);
       const pts = G.nodos.map((q) => ({ x: (p.x + q.x) * k + tx, y: (p.y + q.y) * k + ty }));
-      vis.push({ c, p, G, d, a, pts, sel: c.id === sel, caja: { x0, y0, x1, y1 }, cx: p.x * k + tx, cy: p.y * k + ty, grupo: null, items: [], dirs: [] });
+      vis.push({ c, p, G, d, dx, a, pts, sel: c.id === sel, caja: { x0, y0, x1, y1 }, cx: p.x * k + tx, cy: p.y * k + ty, grupo: null, items: [], dirs: [] });
     }
 
     // 2) Obstaculos: puntos de los nodos y rotulos de compartimento
@@ -304,7 +328,7 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     const nuevoItem = (e, pr, box, els) => e.items.push({ pr, box, els, e });
     const marcasPuestas = [];
     for (const e of vis) {
-      const { c, a, pts, G, d } = e;
+      const { c, a, pts, G, d, dx } = e;
       const col = c.color;
       const r = rPunto(d);
       // Base: lineas y puntos de los compuestos (desde el nivel 1)
@@ -360,10 +384,10 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
       if (a[5] > ALFA_MIN) {
         G.nodos.forEach((q, i) => {
           const pt = pts[i];
-          const pw = Math.min(d * 0.84, 190), ph = 16;
+          const pw = Math.min(dx * 0.84, 190), ph = 16;
           const nd = c.nodos[i] || {};
           const maxC = Math.floor((pw - 8) / 6.2);
-          const t = maxC >= 4 ? recorta(nd.nombre, maxC) : String(i + 1);
+          const t = maxC >= 4 ? (recortaPalabras(nd.nombre, maxC) ?? String(i + 1)) : String(i + 1);
           const box = { x0: pt.x - pw / 2, x1: pt.x + pw / 2, y0: pt.y - ph / 2, y1: pt.y + ph / 2 };
           const dn = datosTip(nd.full || nd.nombre, i === 0 ? `Sustrato de ${c.nombre}` : `Producto del paso ${i}`, nd.full || nd.nombre);
           nuevoItem(e, 1, box, [
@@ -379,7 +403,7 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
       if (hasta > ALFA_MIN) {
         const sz = Math.max(30, Math.min(110, 0.62 * d));
         const bajo = Math.max(13, Math.round(sz / 2 + 9));   // la estructura (si la hay) ocupa hasta sz/2 bajo el nodo
-        const anchoMax = Math.max(4, Math.floor((d - 6) / (CW_TIT * FS)));
+        const anchoMax = Math.min(14, Math.max(4, Math.floor((dx - 6) / (CW_TIT * FS))));
         G.nodos.forEach((q, i) => {
           const pt = pts[i];
           partir(c.nodos[i]?.nombre || q.t, anchoMax).forEach((t, j) => {
@@ -393,9 +417,9 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
           if (!f.e) return;
           const A = pts[f.i], B = pts[f.i + 1];
           const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-          const ancho = f.salto ? Math.abs(B.x - A.x) : d;
+          const ancho = f.salto ? Math.abs(B.x - A.x) : dx;
           const cabe = Math.max(4, Math.floor((ancho - 6) / (CW_TIT * FS)));
-          const lineas = partir(f.e, cabe).slice(0, 2);
+          const lineas = partir(f.e, cabe, 2);
           // Desde el nivel 7 las estructuras cubren los nodos (HTML sobre el SVG): el rotulo va encima de ellas
           const yRef = a[7] > ALFA_MIN ? Math.min(A.y, B.y) - sz / 2 - 6 : my - 7;
           lineas.forEach((t, j) => {

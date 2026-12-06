@@ -51,6 +51,13 @@
       </ul>
 
       <div class="menu-secciones">
+        <section class="seccion" data-seccion="mapa" aria-label="Contexto tisular">
+          <h2>Contexto tisular</h2>
+          <div class="contexto">
+            <button type="button" class="chip-tejido" data-tejido="Hígado" aria-pressed="false">Hígado</button>
+            <button type="button" class="chip-tejido" data-tejido="Corazón" aria-pressed="false">Corazón</button>
+          </div>
+        </section>
         <section class="seccion" data-seccion="mapa" aria-label="Capas y filtros">
           <h2>Capas y filtros</h2>
           <ul class="lista-capas">
@@ -117,11 +124,6 @@
     <main class="area" id="principal">
       <nav class="migas" aria-label="Ubicación en el mapa">
         <ol id="migas"></ol>
-        <div class="contexto" aria-label="Contexto tisular">
-          <span class="contexto-tit">Contexto tisular:</span>
-          <button type="button" class="chip-tejido" data-tejido="Hígado" aria-pressed="false">Hígado</button>
-          <button type="button" class="chip-tejido" data-tejido="Corazón" aria-pressed="false">Corazón</button>
-        </div>
         <button type="button" class="btn-mini" id="btn-mini" aria-controls="minimapa" aria-pressed="false">Minimapa</button>
         <div class="zoom" role="group" aria-label="Zoom y vistas">
           <button type="button" id="zoom-mas" aria-label="Ampliar">+</button>

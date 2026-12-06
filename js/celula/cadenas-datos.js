@@ -117,10 +117,18 @@ export function cadenaDe(ruta, familia = "energia", color = "#aeb9c9") {
 // Cada cadena tiene UNA geometria en unidades de mundo que no cambia con el zoom: sus compuestos en filas
 // de hasta FILA_MAX, con espaciado s (espaciado()). El zoom solo cambia el detalle que se dibuja, segun el
 // espaciado en pantalla d = s * k de cada cadena (TIERS), con fundido cruzado (bandasDetalle).
-export const S_MAX = 12;          // espaciado maximo entre compuestos (uds. de mundo): cadenas grandes en ranuras grandes
-export const FILA_MAX = 5;        // compuestos por fila; la fila siguiente vuelve a la izquierda (como el nivel 3)
+export const S_MAX = 12;          // espaciado de detalle maximo (uds. de mundo): solo decide los niveles de zoom
+export const FILA_MAX = 12;        // compuestos por fila; la fila siguiente vuelve a la izquierda (como el nivel 3)
+const FILA_DETALLE = 5;            // compuestos por fila del calculo de detalle (niveles de zoom)
+const PIE = 8;                    // semialto del pie de cada compuesto (uds.): punto y margen
+const BANDA_TIT = 14;             // franja superior de cada cadena para su titulo (uds.)
+const PASO_FILA = 14;             // separacion vertical entre filas de compuestos (uds.)
+const SX_MAX = 1e9;               // separacion horizontal: sin tope (la cadena llena su ranura estirada)
+const LLENO = 0.9;                // fraccion del ancho de la ranura que ocupan los compuestos (con su pie)
+const LLENO_ALTO = 0.9;           // fraccion del alto de la ranura que ocupa el contenido (titulo, filas y pies)
 // Ranuras: caja de cada cadena (uds. de mundo) por region y clase de tamano (A: <=4 compuestos, B: 5-7, C: >=8).
-// Cada cadena ocupa una ranura de su clase; en una fila, los tramos libres se reparten a partes iguales.
+// El ancho W es la ranura de partida; en una fila, los tramos libres se reparten y la cadena usa su ancho real.
+// H es la referencia del espaciado de detalle (espaciadoDetalle); el alto real sale de alturaCadena().
 export const RANURA = {
   citosol: { H: 34, W: { A: 72, B: 84, C: 96 }, gap: 2 },
   membrana: { H: 48, W: { A: 64, B: 64, C: 64 }, gap: 6 },
@@ -128,6 +136,7 @@ export const RANURA = {
   organulo: { H: 34, W: { A: 56, B: 64, C: 72 }, gap: 4 },
 };
 export const claseDe = (n) => (n <= 4 ? "A" : n <= 7 ? "B" : "C");
+const filasDe = (c) => Math.ceil(c.n / FILA_MAX);
 export function regionRanura(zona) {
   if (zona === "citosol") return "citosol";
   if (zona === "membrana-plasmatica") return "membrana";
@@ -181,33 +190,48 @@ export function nivelDominante(d) {
 const CW = 0.56;
 export function anchoTexto(texto, fs) { return String(texto).length * CW * fs; }
 
+// Espaciado de detalle (uds. de mundo): decide los niveles de zoom (TIERS). Igual que antes: mayor que quepa en la
+// ranura de referencia (y no mas de S_MAX). No es el espaciado real de los compuestos (ver geometriaCadena.sx).
+export function espaciado(c) {
+  const R = ranuraDe(c);
+  const ref = RANURA[regionRanura(c.zona)];
+  // Mismo calculo que antes del rediseño de filas (5 por fila): los niveles de zoom no cambian
+  const cols = Math.min(c.n, FILA_DETALLE), filas = Math.ceil(c.n / FILA_DETALLE);
+  return Math.min(S_MAX, (R.W - 16) / Math.max(1, cols - 1), (0.8 * ref.H - 4) / ((filas - 1) * 1.4 + 1.2));
+}
+// Alto de una cadena (uds.): franja del titulo, filas de compuestos y pies; la ranura es su alto / LLENO_ALTO.
+export function alturaCadena(c) {
+  const minimo = RANURA.citosol.H;   // una fila de compuestos cabe en la altura de referencia (todas las regiones)
+  return Math.max(minimo, Math.ceil((BANDA_TIT + (filasDe(c) - 1) * PASO_FILA + 2 * PIE) / LLENO_ALTO));
+}
 // Ranura de la cadena (region y clase de tamano): { H, gap, W } en uds. de mundo.
 export function ranuraDe(c) {
   const r = RANURA[regionRanura(c.zona)];
-  return { H: r.H, gap: r.gap, W: r.W[claseDe(c.n)] };
+  // Una cadena de un solo compuesto ocupa una ranura estrecha (su caja es el propio compuesto)
+  return { H: alturaCadena(c), gap: r.gap, W: c.n <= 1 ? 2 * PIE / 0.8 : r.W[claseDe(c.n)] };
 }
-// Espaciado de los compuestos (uds. de mundo): el mayor que cabe en la ranura (y no pasa de S_MAX).
-export function espaciado(c) { return geometriaCadena(c).s; }
+// Ancho maximo al que puede estirarse la ranura de una cadena en su fila
+export function anchoMaximo(c) { return c.n <= 1 ? ranuraDe(c).W : Infinity; }
 // Titulo de la cadena (el rotulo lo recorta el dibujo; el completo va en el globo).
 export function tituloDe(c) { return NOMBRE_CORTO[c.id] || acorta(c.nombre, 26); }
 
-// Geometria fija (uds. de mundo, origen = centro de la ranura): compuestos en filas de hasta FILA_MAX,
-// flechas y caja (la ranura). El contenido se centra con un hueco arriba para el titulo.
-// Se calcula una vez por cadena (cache en c.geo). No depende del zoom.
-export function geometriaCadena(c) {
-  if (c.geo) return c.geo;
+// Geometria de una cadena en unidades de mundo (origen = centro de su ranura). Con (W, H) de la ranura en la que
+// se coloca (p.w de la fila); sin argumentos, la ranura de partida (cacheada en c.geo). Los compuestos van en
+// filas de hasta FILA_MAX: separacion horizontal sx = la que llena el ancho de la ranura (y no pasa de SX_MAX), y
+// vertical PASO_FILA. El contenido ocupa >= LLENO del ancho y LLENO_ALTO del alto de su ranura.
+export function geometriaCadena(c, W, H) {
+  if (W === undefined && c.geo) return c.geo;
   const R = ranuraDe(c);
+  const w = W ?? R.W, h = H ?? R.H;
   const cols = Math.min(c.n, FILA_MAX);
-  const filas = Math.ceil(c.n / FILA_MAX);
-  const s = Math.min(S_MAX, (R.W - 16) / Math.max(1, cols - 1), (0.8 * R.H - 4) / ((filas - 1) * 1.4 + 1.2));
-  const fila = 1.4 * s;
-  const anchoNodos = (cols - 1) * s;
-  const altoNodos = (filas - 1) * fila + 1.2 * s;
-  const yTop = -altoNodos / 2 + 0.1 * R.H;
-  const x0 = -anchoNodos / 2;
+  const filas = filasDe(c);
+  const sx = cols > 1 ? Math.min(SX_MAX, (LLENO * (w - 2 * PIE)) / (cols - 1)) : 0;
+  const hC = BANDA_TIT + (filas - 1) * PASO_FILA + 2 * PIE;
+  const top = -hC / 2;
+  const x0 = -((cols - 1) * sx) / 2;
   const nodos = c.nodos.map((nd, i) => {
     const r = Math.floor(i / FILA_MAX), col = i % FILA_MAX;
-    return { i, x: x0 + col * s, y: yTop + r * fila, t: nd.nombre };
+    return { i, x: x0 + col * sx, y: top + BANDA_TIT + PIE + r * PASO_FILA, t: nd.nombre };
   });
   const flechas = [];
   for (let i = 1; i < nodos.length; i++) {
@@ -215,9 +239,12 @@ export function geometriaCadena(c) {
     const f = c.flechas[i - 1] || {};
     flechas.push({ i: i - 1, x1: a.x, y1: a.y, x2: b.x, y2: b.y, salto: a.y !== b.y, e: f.enzima, chips: f.chips || [], paso: i });
   }
-  const caja = { x0: -R.W / 2, y0: -R.H / 2, x1: R.W / 2, y1: R.H / 2 };
-  c.geo = { s, fila, nodos, flechas, titulo: { x: 0, y: -R.H / 2 + 11, t: tituloDe(c) }, caja, W: R.W, H: R.H };
-  return c.geo;
+  const caja = { x0: -w / 2, y0: -h / 2, x1: w / 2, y1: h / 2 };
+  // Caja del contenido (compuestos con su pie y franja del titulo): llena la ranura en >= 75 % (ver tests)
+  const bbox = { w: (cols - 1) * sx + 2 * PIE, h: hC };
+  const geo = { s: espaciado(c), sx, fila: PASO_FILA, nodos, flechas, titulo: { x: 0, y: top + BANDA_TIT / 2, t: tituloDe(c) }, caja, W: w, H: h, bbox };
+  if (W === undefined) c.geo = geo;
+  return geo;
 }
 
 export function cajaEmpaquetado(c) { return geometriaCadena(c).caja; }
@@ -301,33 +328,43 @@ export function empaquetar(items, regiones, prefer, { paso = 4, holgura = 2, blo
 // rotulo en una franja de ALTURA_ROTULO sobre la fila. items: [{ id, n, familia }] en orden de colocacion.
 // Determinista. Devuelve { pos: Map id -> {x, y, w, h, region}, rotulos: [{fam, x, y}], sin: [ids] }.
 export function colocarFilas(items, region, ranura, { y0, y1, x0, x1, bloqueos = [], rotulos = true, m = 4 }) {
-  const { H, gap } = ranura;
+  const { gap } = ranura;
   // Las cajas (ranura + margen m) deben caer dentro de la region: el tramo libre se recorta m a cada lado
   const libreP = (x, y) => region.dentro(x, y) && region.dentro(x + m, y) && region.dentro(x - m, y) && region.dentro(x, y + m) && region.dentro(x, y - m);
   const bloqueado = (a, b, c, d) => bloqueos.some((r) => a < r.x1 + 3 && r.x0 < c + 3 && b < r.y1 + 3 && r.y0 < d + 3);
-  const tramos = (Y) => {
+  // Tramos libres de la fila [Y, Y+h): cada cadena de la fila tiene el alto de su propia ranura (la fila, el mayor)
+  const cacheTr = new Map();
+  const tramos = (Y, h) => {
+    const clave = `${Y}|${h}`;
+    if (cacheTr.has(clave)) return cacheTr.get(clave);
     const out = [];
     let a = null;
     for (let x = x0; x <= x1; x += 2) {
-      let ok = !bloqueado(x, Y, x + 2, Y + H);
-      for (let t = 0; t <= H && ok; t += H / 4) ok = libreP(x, Y + t);
+      let ok = !bloqueado(x, Y, x + 2, Y + h);
+      for (let t = 0; t <= h && ok; t += h / 4) ok = libreP(x, Y + t);
       if (ok && a === null) a = x;
       if (!ok && a !== null) { if (x - a >= 40 + 2 * m) out.push([a + m, x - m]); a = null; }
     }
     if (a !== null && x1 - a >= 40 + 2 * m) out.push([a + m, x1 - m]);
+    cacheTr.set(clave, out);
     return out;
   };
   // Una fila solo recibe cadenas de UNA familia (la siguiente familia empieza en una fila nueva): asi las
-  // familias son bloques contiguos (ninguna fila de otra familia queda entre dos filas de la misma)
+  // familias son bloques contiguos (ninguna fila de otra familia queda entre dos filas de la misma).
+  // Devuelve { items: [{it, x, w}], h } con h = el alto de la fila (el mayor de sus cadenas), o null.
   const filaEn = (Y, pend) => {
-    if (Y + H > y1) return [];
-    const out = [];
-    // Solo en la cuadricula del citosol (con rotulos de familia): en las franjas no hace falta y ahorra sitio
-    const fam = pend.length ? pend[0].familia : null;
+    if (!pend.length) return null;
+    const fam = pend[0].familia;
+    // Y de la misma altura (la cadena mas alta de la fila fijaria la franja libre de todas)
+    const hRun = alturaCadena(pend[0]);
     let run = pend.length;
-    if (rotulos) { run = 0; while (run < pend.length && pend[run].familia === fam) run++; }
+    if (rotulos) { run = 0; while (run < pend.length && pend[run].familia === fam && alturaCadena(pend[run]) === hRun) run++; }
+    else { run = 0; while (run < pend.length && alturaCadena(pend[run]) === hRun) run++; }
     const cola = pend.slice(0, run);
-    for (const [a, b] of tramos(Y)) {
+    // Altura de la fila: la mayor de las cadenas que caben (se prueba con la de la primera, la mas probable)
+    let h = alturaCadena(cola[0]);
+    const out = [];
+    for (const [a, b] of tramos(Y, h)) {
       let n = 0, need = 0;
       while (out.length + n < cola.length) {
         const nuevo = need + ranura.W[claseDe(cola[out.length + n].n)] + (n ? gap : 0);
@@ -335,34 +372,49 @@ export function colocarFilas(items, region, ranura, { y0, y1, x0, x1, bloqueos =
         need = nuevo; n++;
       }
       if (!n) continue;
-      const w = (b - a - (n - 1) * gap) / n;
-      for (let i = 0; i < n; i++) out.push({ it: cola[out.length], x: a + i * (w + gap), w });
+      // Reparto a partes iguales, sin pasar del ancho maximo de cada cadena; el grupo queda centrado en el tramo
+      const cola_n = cola.slice(out.length, out.length + n);
+      const eq = (b - a - (n - 1) * gap) / n;
+      const ws = cola_n.map((it) => Math.min(eq, anchoMaximo(it)));
+      const usado = ws.reduce((t, v) => t + v, 0) + (n - 1) * gap;
+      let x = a + (b - a - usado) / 2;
+      for (let i = 0; i < n; i++) { out.push({ it: cola_n[i], x, w: ws[i] }); x += ws[i] + gap; }
     }
-    return out;
+    if (!out.length) return null;
+    const hFila = Math.max(...out.map((f) => alturaCadena(f.it)));
+    if (hFila > h) {
+      // Alguna cadena es mas alta que la primera: la fila necesita el alto completo (se comprueba de nuevo)
+      if (!tramos(Y, hFila).length || Y + hFila > y1) return null;
+      const libres = tramos(Y, hFila);
+      const ok = out.every((f) => libres.some(([a, b]) => f.x >= a - 0.5 && f.x + f.w <= b + 0.5));
+      if (!ok) return null;
+    }
+    return { items: out, h: hFila };
   };
   const pos = new Map();
   const rot = [];
   const vistos = new Set();
   const pend = items.slice();
   let Y = y0;
-  while (pend.length && Y + H <= y1) {
+  while (pend.length && Y + 20 <= y1) {
     let Yt = Y;
     let fila = filaEn(Y, pend);
-    if (rotulos && fila.some((f) => !vistos.has(f.it.familia))) {
+    if (rotulos && fila && fila.items.some((f) => !vistos.has(f.it.familia))) {
       Yt = Y + ALTURA_ROTULO;
       fila = filaEn(Yt, pend);
     }
-    if (!fila.length) {
+    if (!fila || Yt + fila.h > y1) {
       // Si la familia no cabe en esta fila (tramos estrechos), se pasa a la fila siguiente sin mezclar familias
       Y += 2;
       continue;
     }
-    for (const f of fila) {
+    const yc = Yt + fila.h / 2;
+    for (const f of fila.items) {
       if (rotulos && !vistos.has(f.it.familia)) { vistos.add(f.it.familia); rot.push({ fam: f.it.familia, x: f.x, y: Yt - 3 }); }
-      pos.set(f.it.id, { x: f.x + f.w / 2, y: Yt + H / 2, w: f.w, h: H, region: region.id });
+      pos.set(f.it.id, { x: f.x + f.w / 2, y: yc, w: f.w, h: alturaCadena(f.it), region: region.id });
     }
-    pend.splice(0, fila.length);
-    Y = Yt + H + gap;
+    pend.splice(0, fila.items.length);
+    Y = Yt + fila.h + gap;
   }
   return { pos, rotulos: rot, sin: pend.map((it) => it.id) };
 }
@@ -444,7 +496,7 @@ export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb
   const sinUbicacion = lista.some((c) => c.zona === "sin-ubicacion");
   // Grupos por filas: citosol (con rotulos de familia), membrana plasmatica y las dos subzonas de la banda exterior
   const porFam = (conjunto) => [...conjunto].sort((a, b) => ORDEN_FAMILIAS.indexOf(a.familia) - ORDEN_FAMILIAS.indexOf(b.familia)
-    || ("CBA".indexOf(claseDe(b.n)) - "CBA".indexOf(claseDe(a.n))) || (a.id < b.id ? -1 : 1));
+    || (alturaCadena(a) - alturaCadena(b)) || ("CBA".indexOf(claseDe(b.n)) - "CBA".indexOf(claseDe(a.n))) || (a.id < b.id ? -1 : 1));
   const etiqR = cajasEtiquetas({ sinUbicacion });
   // Solo los rotulos que estan en el citosol bloquean sus filas (los de un organulo caen dentro de el)
   const etiqCit = etiqR.filter((b) => dentroCompartimento("citosol", (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2));
@@ -465,7 +517,11 @@ export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb
     items.forEach((c) => enGrupo.add(c.id));
     const bloqueos = g.zona === "citosol" ? etiqCit : [];
     const r = colocarFilas(items, g.reg, RANURA[regionRanura(g.zona)], { y0: g.y0, y1: g.y1, x0: g.x0, x1: g.x1, bloqueos, rotulos: g.rotulos });
-    for (const [id, p] of r.pos) pos1.set(id, p);
+    for (const [id, p] of r.pos) {
+      pos1.set(id, p);
+      // Geometria de la cadena en su ranura real (ancho de la fila): los compuestos llenan la ranura
+      porId.get(id).geo = geometriaCadena(porId.get(id), p.w, p.h);
+    }
     rotulosFam.push(...r.rotulos);
     sin1 = sin1.concat(r.sin);
   }
