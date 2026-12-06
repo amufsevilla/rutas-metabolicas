@@ -294,8 +294,8 @@ a { color: var(--acento); }
 .celula-cuerpo { stroke: none; }
 .celula-interior { fill: none; stroke: var(--mc-1); stroke-width: 2; stroke-opacity: 0.35; }
 .celula-borde { fill: none; stroke: url(#g-membrana-celula); stroke-width: 10; }
-.halo-celula { fill: var(--mc-1); fill-opacity: 0.22; stroke: none; }
-.mito-halo { fill: var(--me-0); fill-opacity: 0.22; stroke: none; }
+.halo-celula { fill: var(--mc-1); fill-opacity: 0.07; stroke: none; }
+.mito-halo { fill: var(--me-0); fill-opacity: 0.08; stroke: none; }
 .mito-externa { stroke: url(#g-mito-ext); stroke-width: 12; }
 .mito-interna { stroke: url(#g-mito-int); stroke-width: 9; }
 .mito-linea-fina { fill: none; stroke: var(--me-1); stroke-width: 2; stroke-opacity: 0.6; }
@@ -528,6 +528,14 @@ a { color: var(--acento); }
 .capa-cadenas .cad-enz { fill: var(--acento); font-family: var(--fuente); font-style: italic; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 1.6px; }
 .capa-cadenas .cad-tit { font-family: var(--fuente); font-weight: 700; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 2px; }
 .capa-cadenas .cad-carta { fill: var(--nodo-fondo); stroke-width: 1; }
+/* Modo interaccion (gesto activo): capa reducida, sin fantasmas, pastillas ni halos */
+.capa-cadenas.gesto .cad-fantasmas, .capa-cadenas.gesto .cad-rel .rel-pastilla, .capa-cadenas.gesto .cad-panel, .capa-cadenas.gesto .tip-hit { display: none; }
+.capa-cadenas.gesto .cad-rel { opacity: 0.6; }
+/* Gesto activo: el arte de fondo tampoco se rasteriza con filtros (halos y sombras) ni con textos de zona */
+#mundo.gesto-mundo [filter] { filter: none !important; }
+#mundo.gesto-mundo .halo-celula, #mundo.gesto-mundo .mito-halo, #mundo.gesto-mundo .envoltura-halo, #mundo.gesto-mundo .org-rer-halo, #mundo.gesto-mundo .banda-zona, #mundo.gesto-mundo .fantasma { display: none; }
+.capa-cadenas .cad-losa { font-size: 5.6px; fill: var(--texto); }
+.capa-cadenas .cad-glifo { stroke-width: 1.3; stroke-linejoin: round; opacity: 0.85; }
 .capa-cadenas .cad-reg-act { fill: var(--act); font-weight: 800; }
 .capa-cadenas .cad-reg-inh { fill: var(--inh); font-weight: 800; }
 .capa-cadenas .cad-enlace text { fill: var(--acento); text-decoration: underline; font-family: var(--fuente); }
@@ -565,3 +573,73 @@ a { color: var(--acento); }
 @keyframes tip-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tip-globo { animation: none; } }
 .tip-hit { fill: transparent; stroke: none; pointer-events: all; cursor: default; }
+
+/* ----- Compartimentos del nivel 1: colores (variables), organulos, etiquetas y fantasmas ----- */
+:root {
+  --comp-citosol: #1d3a5f; --comp-matriz: #3b2a6e; --comp-mint: #7a5cd9; --comp-eims: #2f6aa3; --comp-mext: #a88bff;
+  --comp-peroxisoma: #e9a93d; --comp-rer: #2fbfae; --comp-rel: #4ad0e6; --comp-golgi: #e070b5; --comp-nucleo: #5f86ff;
+  --comp-lisosoma: #ec5a4e; --comp-pm: #86b9ff; --comp-extra: #8e9bb3; --comp-tejidos: #5fc57c; --comp-sin: #6b7385;
+}
+:root[data-tema="claro"] {
+  --comp-citosol: #dbe8f7; --comp-matriz: #d9cdf5; --comp-mint: #b9a6ef; --comp-eims: #b9d4f2; --comp-mext: #8f74e6;
+  --comp-peroxisoma: #f2c46b; --comp-rer: #8ddfd5; --comp-rel: #95e3f0; --comp-golgi: #f1a9d4; --comp-nucleo: #a9bcff;
+  --comp-lisosoma: #f29a90; --comp-pm: #a9cdf7; --comp-extra: #c3cbd9; --comp-tejidos: #a9e3bb; --comp-sin: #cfd4de;
+}
+.muestra.comp-citosol { background: var(--comp-citosol); }
+.muestra.comp-matriz { background: var(--comp-matriz); }
+.muestra.comp-mint { background: var(--comp-mint); }
+.muestra.comp-eims { background: var(--comp-eims); }
+.muestra.comp-mext { background: var(--comp-mext); }
+.muestra.comp-peroxisoma { background: var(--comp-peroxisoma); }
+.muestra.comp-rer { background: var(--comp-rer); }
+.muestra.comp-rel { background: var(--comp-rel); }
+.muestra.comp-golgi { background: var(--comp-golgi); }
+.muestra.comp-nucleo { background: var(--comp-nucleo); }
+.muestra.comp-lisosoma { background: var(--comp-lisosoma); }
+.muestra.comp-pm { background: var(--comp-pm); }
+.muestra.comp-extra { background: var(--comp-extra); }
+.muestra.comp-tejidos { background: var(--comp-tejidos); }
+.muestra.comp-sin { background: var(--comp-sin); }
+.fantasma-leyenda { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--texto-2); flex: 0 0 14px; box-sizing: border-box; }
+.leyenda-comp li { align-items: center; }
+
+.banda-fuera { fill: var(--comp-extra); fill-opacity: 0.08; stroke: var(--comp-extra); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.banda-zona { fill: none; stroke-width: 1.2; stroke-dasharray: 3 4; opacity: 0.8; }
+.banda-extracelular { stroke: var(--comp-extra); }
+.banda-tejidos { stroke: var(--comp-tejidos); }
+.banda-sin-ubicacion { stroke: var(--comp-sin); }
+.franja-pm { fill: var(--comp-pm); fill-opacity: 0.1; stroke: var(--comp-pm); stroke-width: 2; }
+.org { filter: none; }
+.org-cuerpo { stroke-width: 2; }
+.org-rer-cuerpo { stroke: var(--comp-rer); }
+.org-rer-anillo { stroke: var(--comp-rer); stroke-width: 16; stroke-opacity: 0.55; }
+.org-rer-lamina { stroke: var(--comp-rer); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: 0.8; }
+.org-rer-halo { stroke: var(--comp-rer); stroke-width: 1; stroke-opacity: 0.25; }
+.org-liso-cuerpo { stroke: var(--comp-rel); }
+.org-golgi-cuerpo { stroke: var(--comp-golgi); }
+.org-nucleo-cuerpo { stroke: var(--comp-nucleo); stroke-width: 2.5; }
+.org-peroxisoma-cuerpo { stroke: var(--comp-peroxisoma); }
+.org-lisosoma-cuerpo { stroke: var(--comp-lisosoma); }
+.envoltura-halo { fill: var(--comp-nucleo); opacity: 0.14; }
+.envoltura-int { fill: none; stroke: var(--comp-nucleo); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: 0.8; }
+.nucleolo { stroke: none; opacity: 0.55; }
+.poro { fill: var(--fondo-mapa); stroke: var(--comp-nucleo); stroke-width: 1; }
+.ribosoma { fill: var(--comp-rer); opacity: 0.85; }
+.tubulos { stroke: var(--comp-rel); stroke-width: 1.2; opacity: 0.7; }
+.cisterna { stroke: var(--comp-golgi); stroke-width: 4; stroke-linecap: round; opacity: 0.9; }
+.cristaloide { fill: var(--fondo-mapa); opacity: 0.6; }
+.granulo { fill: var(--fondo-mapa); opacity: 0.6; }
+.st-org-nucleo { stop-color: var(--comp-nucleo); }
+.st-org-rugoso { stop-color: var(--comp-rer); }
+.st-org-liso { stop-color: var(--comp-rel); }
+.st-org-golgi { stop-color: var(--comp-golgi); }
+.st-org-peroxisoma { stop-color: var(--comp-peroxisoma); }
+.st-org-lisosoma { stop-color: var(--comp-lisosoma); }
+.zona-org { font-size: 18px; font-weight: 600; fill: var(--texto); paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 3px; stroke-linejoin: round; }
+.zona-fuera { font-size: 18px; font-weight: 600; fill: var(--texto-2); paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 3px; stroke-linejoin: round; }
+
+.cad-fantasmas .fantasma { cursor: pointer; }
+.fantasma-anillo { fill: var(--fondo-mapa); fill-opacity: 0.85; stroke-width: 2.5; }
+.fantasma-enlace { stroke-width: 1.8; stroke-linecap: round; }
+.fantasma:focus { outline: none; }
+.fantasma:focus .fantasma-anillo, .fantasma:hover .fantasma-anillo { stroke-width: 4; }

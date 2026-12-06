@@ -6,7 +6,7 @@ import { FAMILIAS } from "./mapa-modelo.js";
 import { ESCENA_CELULA, ESCENA_MITOCONDRIA, ESCENA_CELULA_MOVIL, ESCENA_MITOCONDRIA_MOVIL } from "./mapa-escenas.js";
 import { enrutar, puntoBorde } from "./mapa-enrutado.js";
 import { LOD_UMBRAL } from "./cadenas-datos.js";
-import { el, lineas, dibujarDefs, dibujarCelula, dibujarMitocondriaN1, dibujarMembranasN2, dibujarBlob, dibujarPildora, iconoCiclo } from "./mapa-arte.js";
+import { el, lineas, dibujarDefs, dibujarCelula, dibujarOrganulos, dibujarMitocondriaN1, dibujarMembranasN2, dibujarBlob, dibujarPildora, iconoCiclo } from "./mapa-arte.js";
 import { datosTip, areaToque } from "./tooltip.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -32,7 +32,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     hover: null,
     familiasOff: new Set(),
     expandidas: new Set(),
-    capas: { mitocondriales: true, citoplasmaticas: true, membranas: true, regulacion: true },
+    capas: { mitocondriales: true, citoplasmaticas: true, membranas: true, regulacion: true, peroxisomas: true, reticulo: true, nucleo: true, lisosomas: true, tejidos: true },
     tejido: null,
     vista: { k: 1, tx: 0, ty: 0 },
     manual: false,
@@ -68,9 +68,16 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     zonasTexto = [];
   }
 
+  // Tamano del lienzo, en cache: medirlo (getBoundingClientRect) fuerza un recalculo de estilo y disposicion
+  // del mapa completo en cada evento de rueda. Se invalida al cambiar la ventana.
+  let medida = null;
+  window.addEventListener("resize", () => { medida = null; });
   function tamano() {
-    const r = svg.getBoundingClientRect();
-    return { w: r.width || 1, h: r.height || 1 };
+    if (!medida) {
+      const r = svg.getBoundingClientRect();
+      medida = { w: r.width || 1, h: r.height || 1, left: r.left, top: r.top };
+    }
+    return medida;
   }
 
   // Modo movil segun el ancho del lienzo. Devuelve true si cambia.
@@ -89,8 +96,11 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   // ----- Fondo y zonas -----
   function dibujarFondo(esc) {
     const movil = estado.movil;
+    // La banda 'Sin ubicacion' (y su rotulo) solo existe si hay cadenas en ella
+    const sinUbic = cadenas ? cadenas.zonas().has("sin-ubicacion") : true;
     if (esc.nivel === 1) {
       capaFondo.appendChild(dibujarCelula(esc.celula));
+      capaFondo.appendChild(dibujarOrganulos({ sinUbicacion: sinUbic }));
       capaFondo.appendChild(dibujarMitocondriaN1(esc.mitocondria));
     } else {
       capaFondo.appendChild(dibujarMembranasN2(esc));
@@ -101,6 +111,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       }
     }
     for (const z of esc.zonas) {
+      if (z.comp === "sin-ubicacion" && !sinUbic) continue;
       const t = el("text", { x: z.x, y: z.y, "text-anchor": z.anclaje, class: `zona ${z.clase}`, text: z.texto });
       capaFondo.appendChild(t);
       const bb = medirTexto(t);
@@ -110,7 +121,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       const m = esc.mitocondria;
       const pw = movil ? 600 : 300;
       const ph = movil ? 66 : 38;
-      const zoom = el("g", { class: "nodo nodo-zoom", tabindex: "0", role: "button", "data-accion": "mitocondria", transform: `translate(${m.x} ${m.y + m.ry + (movil ? 70 : 46)})`, "aria-label": "Abrir la mitocondria en zoom" }, [
+      const zoom = el("g", { class: "nodo nodo-zoom", tabindex: "0", role: "button", "data-accion": "mitocondria", transform: `translate(${m.x} ${m.y - m.ry - (movil ? 80 : 22)})`, "aria-label": "Abrir la mitocondria en zoom" }, [
         el("rect", { x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2, class: "pildora-zoom" }),
         el("text", { x: 0, y: movil ? 14 : 6, "text-anchor": "middle", class: "txt-zoom", text: "Mitocondria · ver zoom ▸" }),
       ]);
@@ -485,6 +496,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (!cadenas) return;
     const { w, h } = tamano();
     cadenas.setFamilias(estado.familiasOff);
+    cadenas.setCapas(estado.capas);
     cadenas.setEscena(estado.escena);
     cadenas.actualizar(estado.vista, w, h);
   }
@@ -702,12 +714,14 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (mundo) mundo.setAttribute("transform", `matrix(${v.k} 0 0 ${v.k} ${v.tx} ${v.ty})`);
     if (cadenas && mundo) { const { w, h } = tamano(); cadenas.actualizar(v, w, h); }
     if (mundo) aplicarPastillas();
-    if (avisar) alCambiar(resumen());
+    // Durante un gesto no se actualizan paneles ni miniatura (se hace al asentarse)
+    if (avisar && !(cadenas && cadenas.estado().gesto)) alCambiar(resumen());
   }
 
   // Pastillas de metabolito de la capa de estructuras: en reposo solo en nivel 2+ y a <= 200 px del centro;
   // las de la arista seleccionada siempre.
   function aplicarPastillas() {
+    if (cadenas && cadenas.estado().gesto) return;   // durante un gesto no se tocan (se hace al asentarse)
     const v = estado.vista;
     const { w, h } = tamano();
     const nivel2 = v.k >= LOD_UMBRAL[1];
@@ -823,6 +837,20 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     aplicarVista();
   }
 
+  // Gesto (rueda, pinza, arrastre): la capa de cadenas pasa a modo reducido; al asentarse (120 ms sin
+  // eventos) se dibuja completa. Los nodos del mapa y las aristas no cambian durante el gesto.
+  let finGesto = 0;
+  function gestoActivo() {
+    if (!cadenas || !mundo) return;
+    if (!mundo.classList.contains("gesto-mundo")) mundo.classList.add("gesto-mundo");
+    cadenas.setGesto(true);
+    clearTimeout(finGesto);
+    finGesto = setTimeout(() => {
+      mundo.classList.remove("gesto-mundo");
+      cadenas.setGesto(false);                                   // dibujo completo de las cadenas
+      setTimeout(() => { aplicarPastillas(); alCambiar(resumen()); }, 0);   // paneles, en otra tarea
+    }, 120);
+  }
   const punteros = new Map();
   let pinza = null;
   svg.addEventListener("pointerdown", (e) => {
@@ -843,6 +871,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     p.x = e.clientX;
     p.y = e.clientY;
     if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 6) arrastrado = true;
+    gestoActivo();
     if (punteros.size === 2 && pinza) {
       const [a, b] = [...punteros.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
@@ -872,7 +901,8 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
     marcarManual();
-    const rect = svg.getBoundingClientRect();
+    gestoActivo();
+    const rect = tamano();   // en cache (sin forzar disposicion en cada rueda)
     zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
   svg.addEventListener("click", (e) => {
@@ -996,6 +1026,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     setCapa(id, activa) {
       estado.capas[id] = !!activa;
       aplicarFiltros();
+      refrescarCadenas();
       alCambiar(resumen());
     },
     setTejido(t) {

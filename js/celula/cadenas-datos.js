@@ -6,6 +6,8 @@
 // - empaquetar(): colocacion determinista sin solapes (caja del nivel 0 y 1) por region.
 // - lod(k): nivel de detalle por escala de la camara (umbrales en LOD_UMBRAL).
 import { capitalizar } from "../util.js";
+import { TAXONOMIA, ubicacionDe } from "./ubicaciones.js";
+import { CAJA_COMPARTIMENTO, dentroCompartimento, cajasEtiquetas, anclaFantasma } from "./organulos.js";
 
 // ----- Utilidades de texto (locales: sin importar el DOM) -----
 export function normKey(valor) {
@@ -55,99 +57,14 @@ export function acorta(texto, max) {
 }
 
 // ----- Zonas (compartimento) -----
-export const ZONA_OVERRIDE = {
-  // Tema 17: la beta-oxidacion ocurre en la mitocondria (matriz).
-  "beta-oxidacion-mitocondrial": "matriz",
-  "beta-oxidacion": "matriz",
-  // Tema 17: oxidacion de cadenas muy largas y alfa-oxidacion: peroxisomales.
-  "oxidacion-peroxisomal-acidos-grasos-muy-largos": "peroxisoma",
-  "alfa-oxidacion-acido-fitanico": "peroxisoma",
-  // Tema 15: la gluconeogenesis transcurre en citoplasma.
-  gluconeogenesis: "citosol",
-  // Tema 14 / 18: anaplerosis con piruvato carboxilasa en la matriz.
-  "anaplerosis-piruvato-carboxilasa": "matriz",
-  // Tema 14: el ciclo de Krebs ocurre en la matriz.
-  "ciclo-de-krebs": "matriz",
-  // Tema 17: la via de las pentosas (NADPH) aporta a la lipogenesis citosolica.
-  "via-pentosas-fosfato-nadph": "citosol",
-  // Tema 17: fosfolipasas A2/C actuan sobre fosfolipidos de membrana plasmatica.
-  "liberacion-acido-araquidonico-pla2": "plasma",
-  "liberacion-acido-araquidonico-plc": "plasma",
-  // Tema 17: los tromboxanos se producen en las plaquetas (fuera de la celula).
-  "biosintesis-tromboxanos": "tejido",
-  // Tema 19: las reacciones de la sintesis de pirimidinas (salvo la DHODH) son citosolicas.
-  "ump-a-utp-ctp": "citosol",
-  // Tema 20: las hormonas esteroideas se sintetizan en glandulas (tejido).
-  estrogenos: "tejido",
-  "eliminacion-hormonas-esteroideas": "tejido",
-  // Tema 16: la DT1 es la destruccion autoinmunitaria de las celulas beta (islotes).
-  "diabetes-tipo-1": "tejido",
-  // Tema 20: la sintesis de colesterol es citosolica (mevalonato, escualeno); la HMG-CoA reductasa
-  // esta en el retículo. Se dibuja en el citosol: su localizacion del texto menciona tejidos.
-  "sintesis-colesterol": "citosol",
-  // Tema 20: las hormonas esteroideas se sintetizan en corteza suprarrenal, testiculos y ovarios.
-  "biosintesis-hormonas-esteroideas": "tejido",
-};
+// Compartimento primario de cada ruta: tabla ubicaciones.js (con evidencia de los apuntes o 'estandar').
+// La cadena se coloca dentro de su primario; las secundarias se marcan con un fantasma (cadenas-capa.js).
+export function zonaDe(_localizacion, id) { return ubicacionDe(id).primaria; }
 
-const SUBCELULAR = [
-  ["mem-interna", /membrana (mitocondrial )?interna|crestas|cadena transportadora/],
-  ["mem-externa", /membrana (mitocondrial )?externa/],
-  ["espacio-ims", /espacio intermembrana/],
-  ["plasma", /membrana plasmatica|membrana de (los )?enterocitos/],
-  ["matriz", /matriz|mitocondri/],
-  ["peroxisoma", /peroxisom/],
-  ["lisosoma", /lisosom|endosom/],
-  ["reticulo", /reticulo|\brer\b|\bre liso/],
-  ["nucleo", /\bnucleo\b/],
-  ["citosol", /citosol|citoplasm/],
-];
-const TEJIDO = /higado|musculo|tejido|adiposo|rinon|sangre|plasma sanguineo|intestin|pancreas|estomago|boca|bazo|medula|cerebro|nervioso|eritrocit|retina|arteria|organismo|corteza|suprarrenal|gonada|testic|ovari|macrofag|enterocit|islotes|sistemica|piel|cristalino|sistema/;
+export const ZONA_TITULO = Object.fromEntries(TAXONOMIA.map((t) => [t.id, t.nombre]));
 
-// Zona de una ruta: override por id; despues clausulas de la localizacion; si no, tejido.
-export function zonaDe(localizacion, id) {
-  if (id && ZONA_OVERRIDE[id]) return ZONA_OVERRIDE[id];
-  const texto = normKey(localizacion);
-  if (!texto) return "sin-ubicacion";
-  for (const clausula of texto.split(/;|\sy\s/).map((c) => c.trim()).filter(Boolean)) {
-    for (const [zona, re] of SUBCELULAR) if (re.test(clausula)) return zona;
-  }
-  if (TEJIDO.test(texto)) return "tejido";
-  return "sin-ubicacion";
-}
-
-export const ZONA_TITULO = {
-  plasma: "Membrana plasmática",
-  citosol: "Citosol",
-  nucleo: "Núcleo",
-  reticulo: "Retículo endoplasmático",
-  peroxisoma: "Peroxisoma",
-  lisosoma: "Lisosoma y endosomas",
-  "mem-externa": "Membrana externa mitocondrial",
-  "espacio-ims": "Espacio intermembrana",
-  "mem-interna": "Membrana interna mitocondrial",
-  matriz: "Matriz mitocondrial",
-  tejido: "Tejidos y órganos",
-  "sin-ubicacion": "Ubicación no indicada",
-};
-
-// Zonas mitocondriales: solo estas se dibujan en el nivel 2 (la membrana y la matriz).
-export const ZONAS_MITO = new Set(["matriz", "mem-interna", "mem-externa", "espacio-ims"]);
-
-// Region preferida por zona (en orden). La primera region con sitio libre gana.
-export const PREFERENCIA = {
-  matriz: ["matriz", "mem-int", "citosol"],
-  "mem-interna": ["mem-int", "matriz", "citosol"],
-  "mem-externa": ["mem-int", "matriz", "citosol"],
-  "espacio-ims": ["mem-int", "matriz", "citosol"],
-  citosol: ["citosol", "tejido", "plasma"],
-  peroxisoma: ["citosol", "tejido"],
-  lisosoma: ["citosol", "tejido"],
-  "sin-ubicacion": ["citosol", "tejido"],
-  nucleo: ["nucleo", "citosol"],
-  reticulo: ["reticulo", "citosol"],
-  plasma: ["plasma", "citosol"],
-  tejido: ["tejido", "citosol"],
-};
+// Zonas mitocondriales: solo estas se dibujan en el nivel 2 (membrana y matriz).
+export const ZONAS_MITO = new Set(["mitocondria-matriz", "mitocondria-membrana-interna", "mitocondria-membrana-externa", "mitocondria-espacio-intermembrana"]);
 
 // ----- Cadena de una ruta -----
 // nodos: pasos + 1 compuestos (sustrato del primer paso y producto de cada paso).
@@ -183,6 +100,8 @@ export function cadenaDe(ruta, familia = "energia", color = "#aeb9c9") {
     familia,
     color,
     zona: zonaDe(ruta.localizacion, ruta.id),
+    secundarias: ubicacionDe(ruta.id).secundarias,
+    evidencia: ubicacionDe(ruta.id).evidencia,
     localizacion: ruta.localizacion || "",
     nodos,
     flechas,
@@ -228,10 +147,10 @@ export function disposicion(c, nivel, { clave = false } = {}) {
     if (clave) {
       const t = acorta(c.nombre, 18);
       const ex = W / 2, tw = anchoTexto(t, FS[0]);
-      etiq = { x: ex, y: H + 12, t };
+      etiq = { x: ex, y: H + 18, t };   // bajo la ultima fila de compuestos (sin tapar sus puntos)
       caja.x0 = Math.min(caja.x0, ex - tw / 2 - 2);
       caja.x1 = Math.max(caja.x1, ex + tw / 2 + 2);
-      caja.y1 = H + 16;
+      caja.y1 = H + 22;
     }
     return centrar(nodos, flechas, etiq, caja);
   }
@@ -353,60 +272,13 @@ export function cajaEmpaquetado(c) {
 }
 
 // ----- Regiones y colocacion -----
-// Membranas y contornos de la celula (coordenadas de mundo 1200 x 800; ver mapa-escenas.js).
-export const MITO = { cx: 600, cy: 400, rx: 330, ry: 185 };     // membrana externa (contorno)
-export const MATRIZ = { cx: 600, cy: 400, rx: 280, ry: 152 };   // interior de la membrana interna
-export const NUCLEO = { cx: 250, cy: 600, rx: 120, ry: 78 };
-export const RETICULO = { cx: 1000, cy: 610, rx: 140, ry: 84 };
-const CELULA = { x0: 40, y0: 40, x1: 1160, y1: 760, r: 170 };
-
-function enElipse(e, x, y, s = 1) {
-  const dx = (x - e.cx) / (e.rx * s), dy = (y - e.cy) / (e.ry * s);
-  return dx * dx + dy * dy <= 1;
-}
-function enCelula(x, y) {
-  if (x < CELULA.x0 || x > CELULA.x1 || y < CELULA.y0 || y > CELULA.y1) return false;
-  const r = CELULA.r;
-  const cxs = [CELULA.x0 + r, CELULA.x1 - r], cys = [CELULA.y0 + r, CELULA.y1 - r];
-  if (x < cxs[0] && y < cys[0]) return (x - cxs[0]) ** 2 + (y - cys[0]) ** 2 <= r * r;
-  if (x > cxs[1] && y < cys[0]) return (x - cxs[1]) ** 2 + (y - cys[0]) ** 2 <= r * r;
-  if (x < cxs[0] && y > cys[1]) return (x - cxs[0]) ** 2 + (y - cys[1]) ** 2 <= r * r;
-  if (x > cxs[1] && y > cys[1]) return (x - cxs[1]) ** 2 + (y - cys[1]) ** 2 <= r * r;
-  return true;
-}
-
 const enRect = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 
-// Rotulos del arte y del mapa que no pueden quedar tapados (cajas de mundo).
-export const RESERVA_NIVEL1 = [
-  { x0: 528, y0: 44, x1: 672, y1: 72 },    // "Membrana plasmática"
-  { x0: 540, y0: 750, x1: 660, y1: 774 },  // "Citoplasma"
-  { x0: 446, y0: 610, x1: 754, y1: 652 },  // pildora "Mitocondria · ver zoom"
-  { x0: 196, y0: 500, x1: 304, y1: 520 },  // "Núcleo"
-  { x0: 880, y0: 498, x1: 1120, y1: 516 }, // "Retículo endoplasmático"
-  { x0: 56, y0: 684, x1: 340, y1: 702 },   // "Tejidos y órganos"
-];
-
-// Regiones de la celula (nivel 1). dentro(x,y) es la pertenencia; caja acota la busqueda.
+// Regiones del nivel 1: una por compartimento (la forma o union de formas de organulos.js).
 export function regionesNivel1() {
-  const reserva = RESERVA_NIVEL1;
-  const libre = (x, y) => !reserva.some((r) => enRect(r, x, y));
-  return [
-    { id: "matriz", caja: { x0: 330, y0: 300, x1: 870, y1: 500 },
-      dentro: (x, y) => enElipse(MATRIZ, x, y) && y >= 300 && y <= 500 && libre(x, y) },
-    { id: "mem-int", caja: { x0: 330, y0: 240, x1: 870, y1: 560 },
-      dentro: (x, y) => enElipse(MATRIZ, x, y) && (y < 300 || y > 500) && libre(x, y) },
-    { id: "plasma", caja: { x0: CELULA.x0, y0: CELULA.y0 + 4, x1: CELULA.x1, y1: 120 },
-      dentro: (x, y) => enCelula(x, y) && y >= 44 && y <= 120 && libre(x, y) },
-    { id: "nucleo", caja: { x0: NUCLEO.cx - NUCLEO.rx, y0: NUCLEO.cy - NUCLEO.ry, x1: NUCLEO.cx + NUCLEO.rx, y1: NUCLEO.cy + NUCLEO.ry },
-      dentro: (x, y) => enElipse(NUCLEO, x, y) && libre(x, y) },
-    { id: "reticulo", caja: { x0: RETICULO.cx - RETICULO.rx, y0: RETICULO.cy - RETICULO.ry, x1: RETICULO.cx + RETICULO.rx, y1: RETICULO.cy + RETICULO.ry },
-      dentro: (x, y) => enElipse(RETICULO, x, y) && libre(x, y) },
-    { id: "tejido", caja: { x0: CELULA.x0, y0: 684, x1: CELULA.x1, y1: 756 },
-      dentro: (x, y) => enCelula(x, y) && y >= 684 && y <= 756 && !enElipse(RETICULO, x, y, 1.02) && !enElipse(MITO, x, y, 1.06) && libre(x, y) },
-    { id: "citosol", caja: { x0: CELULA.x0, y0: 104, x1: CELULA.x1, y1: 696 },
-      dentro: (x, y) => enCelula(x, y) && y >= 104 && y <= 696 && !enElipse(MITO, x, y, 1.06) && !enElipse(NUCLEO, x, y, 1.05) && !enElipse(RETICULO, x, y, 1.05) && libre(x, y) },
-  ];
+  return TAXONOMIA.filter((t) => CAJA_COMPARTIMENTO[t.id]).map((t) => ({
+    id: t.id, caja: CAJA_COMPARTIMENTO[t.id], dentro: (x, y) => dentroCompartimento(t.id, x, y),
+  }));
 }
 
 // Regiones del nivel 2 (membrana y matriz). Las cajas de los complejos y rotulos son reservas.
@@ -428,10 +300,10 @@ export function regionesNivel2(extra = []) {
 
 // Preferencias por zona en el nivel 2 (solo cadenas mitocondriales).
 export const PREFERENCIA2 = {
-  matriz: ["matriz", "mem-int"],
-  "mem-interna": ["mem-int", "matriz"],
-  "mem-externa": ["espacio", "mem-int"],
-  "espacio-ims": ["espacio", "mem-int", "matriz"],
+  "mitocondria-matriz": ["matriz", "mem-int"],
+  "mitocondria-membrana-interna": ["mem-int", "matriz"],
+  "mitocondria-membrana-externa": ["espacio", "mem-int"],
+  "mitocondria-espacio-intermembrana": ["espacio", "mem-int", "matriz"],
 };
 
 // Colocacion determinista (orden: caja mayor primero, luego id). Devuelve Map id -> {x,y,region}
@@ -479,7 +351,7 @@ function dentroCaja(reg, x, y, hw, hh) {
 }
 
 // Preferencias de un item (zona de la cadena) para el nivel 1 y el nivel 2.
-export function preferenciaNivel1(zona) { return PREFERENCIA[zona] ?? PREFERENCIA["sin-ubicacion"]; }
+export function preferenciaNivel1(zona) { return [zona]; }
 export function preferenciaNivel2(zona) { return PREFERENCIA2[zona] ?? []; }
 
 // Distancia de un metabolito a un compuesto de la cadena: coincidencia de la palabra clave.
@@ -581,13 +453,49 @@ export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb
     const b = cajaEmpaquetado(c);
     return { id: c.id, w: b.x1 - b.x0, h: b.y1 - b.y0, area: (b.x1 - b.x0) * (b.y1 - b.y0), zona: c.zona };
   });
-  const r1 = empaquetar(itemsDe(lista), regionesNivel1(), (it) => preferenciaNivel1(it.zona));
+  // La banda "Sin ubicacion" solo se dibuja si alguna cadena cae en ella (y su rotulo solo reserva sitio entonces)
+  const sinUbicacion = lista.some((c) => c.zona === "sin-ubicacion");
+  const r1 = empaquetar(itemsDe(lista), regionesNivel1(), (it) => preferenciaNivel1(it.zona), { bloqueos: cajasEtiquetas({ sinUbicacion }) });
   const mito = lista.filter((c) => ZONAS_MITO.has(c.zona));
   const r2 = empaquetar(itemsDe(mito), regionesNivel2(reservas2), (it) => preferenciaNivel2(it.zona), { bloqueos: reservas2 });
   const rels = relaciones
     .filter((e) => porId.has(e.de) && porId.has(e.a) && e.de !== e.a)
     .map((e, i) => ({ i, de: e.de, a: e.a, metabolito: e.metabolito || "", tipo: e.tipo || "" }));
-  return { lista, porId, pos1: r1.colocadas, sin1: r1.sin, pos2: r2.colocadas, sin2: r2.sin, relaciones: rels };
+  const fantasmas = colocarFantasmas(lista, r1.colocadas);
+  const zonas = new Set(lista.map((c) => c.zona));
+  return { lista, porId, pos1: r1.colocadas, sin1: r1.sin, pos2: r2.colocadas, sin2: r2.sin, relaciones: rels, fantasmas, zonas };
+}
+
+// Fantasmas (compartimentos secundarios): un punto libre dentro del compartimento, sin pisar cartas
+// ni rotulos, separado de otros fantasmas. Si no hay sitio, se usa el borde (anclaFantasma).
+export function colocarFantasmas(lista, pos1) {
+  const cajas = [];
+  for (const c of lista) {
+    const p = pos1.get(c.id); if (!p) continue;
+    const b = cajaEmpaquetado(c);
+    cajas.push({ x0: p.x + b.x0 - 10, x1: p.x + b.x1 + 10, y0: p.y + b.y0 - 10, y1: p.y + b.y1 + 10 });
+  }
+  const etiq = cajasEtiquetas();
+  const usados = [];
+  const out = [];
+  const pisa = (x, y) => cajas.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) || etiq.some((b) => x > b.x0 - 16 && x < b.x1 + 16 && y > b.y0 - 16 && y < b.y1 + 16);
+  for (const c of lista) {
+    (c.secundarias || []).forEach((comp, k) => {
+      const caja = CAJA_COMPARTIMENTO[comp];
+      let hallado = null;
+      if (caja) {
+        const ok = (x, y) => [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([dx, dy]) => dentroCompartimento(comp, x + dx, y + dy))
+          && !pisa(x, y) && !usados.some((u) => Math.hypot(u.x - x, u.y - y) < 26);
+        search: for (let y = caja.y0 + 10; y <= caja.y1 - 10; y += 6) for (let x = caja.x0 + 10; x <= caja.x1 - 10; x += 6) {
+          if (ok(x, y)) { hallado = { x, y }; break search; }
+        }
+      }
+      const pt = hallado ?? anclaFantasma(comp, k);
+      usados.push(pt);
+      out.push({ id: c.id, comp, x: Math.round(pt.x), y: Math.round(pt.y) });
+    });
+  }
+  return out;
 }
 
 // Punto (local a la cadena) de union de una relacion: compuesto que nombra el metabolito, si lo hay.

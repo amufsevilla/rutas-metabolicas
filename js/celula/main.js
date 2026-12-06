@@ -1,7 +1,8 @@
 // Arranque del mapa interactivo: carga de datos, vista SVG, menu, busqueda y paneles.
 import { cargarModelo, nombreFamilia, normaliza } from "./mapa-modelo.js";
 import { crearVista } from "./mapa-vista.js";
-import { construirCadenas } from "./cadenas-datos.js";
+import { construirCadenas, ZONA_TITULO } from "./cadenas-datos.js";
+import { ubicacionDe } from "./ubicaciones.js";
 import { crearCapaCadenas } from "./cadenas-capa.js";
 import { ESCENA_MITOCONDRIA, MIGAS } from "./mapa-escenas.js";
 import { iniciarTooltips, reposicionarTooltip, datosTip } from "./tooltip.js";
@@ -173,11 +174,16 @@ async function iniciar() {
         crearEl("span", { text: explicacion.frase }),
       ])
       : null;
+    // Ubicacion: compartimento principal y, si la ruta tambien ocurre en otros, la lista (fantasmas del mapa)
+    const ub = ubicacionDe(r.id);
+    const sec = (ub.secundarias || []).map((z) => ZONA_TITULO[z] || z);
     cont.replaceChildren(
       crearEl("h3", { class: "ficha-titulo", text: r.nombre }),
       crearEl("p", { class: "ficha-meta", text: `${nombreFamilia(r.familia)} · Tema ${r.tema}` }),
       ...(expl ? [expl] : []),
       crearEl("p", { class: "ficha-loc", text: r.localizacion || "Localización no indicada en el texto." }),
+      crearEl("p", { class: "ficha-ubic", text: `Ubicación: ${ZONA_TITULO[ub.primaria] || ub.primaria}` }),
+      ...(sec.length ? [crearEl("p", { class: "ficha-ubic-sec", text: `También ocurre en: ${sec.join(", ")}` })] : []),
       crearEl("h4", { text: "Regulación" }),
       crearEl("ul", { class: "reg-lista" }, reg),
       crearEl("a", { class: "btn-principal", href: `${INDEX}#ruta=${encodeURIComponent(r.id)}`, text: "Abrir la ruta en su página" }),

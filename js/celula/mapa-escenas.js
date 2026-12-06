@@ -11,18 +11,20 @@
 // `principal`: pares visibles en reposo (el resto aparece al seleccionar o pasar el raton).
 //   Cada par principal lleva una pastilla con el metabolito compartido (dato de la relacion).
 
+import { CELULA, BANDA, MITO, ETIQUETAS, MUNDO } from "./organulos.js";
+
 export const ESCENA_CELULA = {
   id: "celula",
-  ancho: 1200,
-  alto: 800,
+  ancho: MUNDO.ancho,
+  alto: MUNDO.alto,
   nivel: 1,
-  celula: { x: 20, y: 20, w: 1160, h: 760, rx: 190 },
-  // Mitocondria: elipse exterior (centro y radios en unidades de mundo).
-  mitocondria: { x: 600, y: 400, rx: 330, ry: 185 },
-  zonas: [
-    { texto: "Membrana plasmática", x: 600, y: 58, anclaje: "middle", clase: "zona-mem" },
-    { texto: "Citoplasma", x: 600, y: 768, anclaje: "middle", clase: "zona-cit" },
-  ],
+  // Celula (contorno de la membrana plasmatica) y area total (celula + banda exterior de sangre y tejidos).
+  celula: { x: CELULA.x0, y: CELULA.y0, w: CELULA.x1 - CELULA.x0, h: CELULA.y1 - CELULA.y0, rx: CELULA.r },
+  area: { w: MUNDO.ancho, h: MUNDO.alto, bandaY: BANDA.y0 },
+  // Mitocondria: elipse exterior (centro y radios en unidades de mundo). Formas en organulos.js.
+  mitocondria: { x: MITO.cx, y: MITO.cy, rx: MITO.rx, ry: MITO.ry },
+  // Rotulos de los compartimentos (texto, ancla y clase CSS): obstaculos para las cadenas.
+  zonas: ETIQUETAS,
   familias: [
     { id: "carbohidratos", x: 150, y: 110 },
     { id: "energia", x: 600, y: 120 },

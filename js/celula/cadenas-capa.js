@@ -3,9 +3,10 @@
 // Las imagenes de estructura (LOD3) son <img> en una capa superpuesta que sigue a la camara.
 // Rotulos: cada texto que puede cortarse lleva data-tip (texto completo, ver tooltip.js) y una zona
 // de toque transparente >= 24 px (44 tactil) recortada al lienzo visible.
-import { lod, disposicion, FS, textoVisible, anchoTexto, nodoDeMetabolito, imagenDe, LOD_UMBRAL, ZONAS_MITO, TARJETA, NOMBRE_CORTO, esPrincipal, resolverNiveles, acorta } from "./cadenas-datos.js";
+import { ZONA_TITULO, lod, disposicion, FS, textoVisible, anchoTexto, nodoDeMetabolito, imagenDe, LOD_UMBRAL, ZONAS_MITO, TARJETA, NOMBRE_CORTO, esPrincipal, resolverNiveles, acorta } from "./cadenas-datos.js";
 import { el } from "./mapa-arte.js";
 import { datosTip, toquePx } from "./tooltip.js";
+import { CAPA_DE_ZONA, cajasEtiquetas } from "./organulos.js";
 
 const KMAX_CADENA = 4.2;
 const TIT3 = 7.5;      // titulo de la cadena en el nivel 3 (en unidades de mundo)
@@ -14,7 +15,7 @@ const ENLACE3 = "Ver ruta completa ↗";
 const PUNTA_PX = 10;   // punta de las conexiones entre cadenas: tamano en pantalla (px), sea cual sea el zoom
 // Candidatos de la pastilla de metabolito sobre su conexion: fraccion del trazo y desplazamiento lateral (u. de mundo)
 const TS_PASTILLA = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
-const DS_PASTILLA = [0, 10, -10, 20, -20, 30, -30];
+const DS_PASTILLA = [0, 10, -10, 20, -20, 30, -30, 42, -42, 56, -56];
 
 // Cofactor de un paso en el nivel 2: a la derecha de la flecha, en el hueco entre filas si el paso salta de fila
 // o centrado sobre la flecha en la misma fila (siempre en el hueco libre entre pastillas)
@@ -39,15 +40,44 @@ function filaNivel3(c, G, tope = Infinity) {
 
 // margenes(): { l, r, t, b } en px del lienzo ocupados por controles (se excluyen al encuadrar una cadena)
 export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, alSeleccionar = () => {}, nombreFamilia = (f) => f, margenes = () => ({ l: 0, r: 0, t: 0, b: 0 }) }) {
-  const estado = { escena: "celula", sel: null, off: new Set(), k: 1, lod: 0, w: 1, h: 1, visibles: 0, rels: 0, tx: 0, ty: 0, vis: null };
+  const estado = { escena: "celula", sel: null, off: new Set(), k: 1, lod: 0, w: 1, h: 1, visibles: 0, rels: 0, tx: 0, ty: 0, vis: null, gesto: false, pendiente: false };
   // Linea secundaria del rotulo de una ruta: pasos, familia y tema
-  const subRuta = (c) => [`${c.pasos} ${c.pasos === 1 ? "paso" : "pasos"}`, nombreFamilia(c.familia), c.tema ? `Tema ${c.tema}` : ""].filter(Boolean).join(" · ");
+  const subRuta = (c) => [`${c.pasos} ${c.pasos === 1 ? "paso" : "pasos"}`, nombreFamilia(c.familia), c.tema ? `Tema ${c.tema}` : "", `Ubicación: ${ZONA_TITULO[c.zona] || c.zona}`].filter(Boolean).join(" · ");
   let grupo = null;
   let grupoRel = null;
   let grupoNodos = null;
   let marcaRel = null;   // punta de las conexiones: tamano fijo en pantalla (se ajusta al zoom en actualizar)
   const cacheGeo = new Map();
   let ultimoPunto = null;
+  // Capas del panel (true = visibles). Las cadenas de una capa oculta no se dibujan (ni sus fantasmas).
+  const capas = { mitocondriales: true, citoplasmaticas: true, membranas: true, regulacion: true, peroxisomas: true, reticulo: true, nucleo: true, lisosomas: true, tejidos: true };
+  const capaVisible = (zona) => capas[CAPA_DE_ZONA[zona]] !== false;
+  // Fantasmas: marca en cada compartimento secundario de una ruta; pulsarla selecciona la ruta real
+  const fantasmas = [];
+  function construirFantasmas() {
+    const g = el("g", { class: "cad-fantasmas" });
+    for (const f of cad.fantasmas || []) {
+      const c = cad.porId.get(f.id);
+      if (!c) continue;
+      const nom = ZONA_TITULO[f.comp] || f.comp;
+      const fg = el("g", {
+        class: "fantasma", "data-id": c.id, "data-comp": f.comp, role: "button", tabindex: "0",
+        "data-tip": `También ocurre en: ${nom}`, "aria-label": `${c.nombre}: también ocurre en ${nom}. Abrir la ruta`,
+      }, [
+        el("circle", { cx: f.x, cy: f.y, r: 9, class: "fantasma-anillo", stroke: c.color }),
+        el("path", { d: `M${f.x - 4} ${f.y + 1.5} l2.6 -2.6 M${f.x + 1.4} ${f.y - 1.5} l2.6 -2.6`, class: "fantasma-enlace", fill: "none", stroke: c.color }),
+      ]);
+      g.append(fg);
+      fantasmas.push({ el: fg, zona: c.zona, comp: f.comp, fam: c.familia });
+    }
+    return g;
+  }
+  function aplicarFantasmas() {
+    for (const f of fantasmas) {
+      const vis = estado.escena === "celula" && capaVisible(f.zona) && capaVisible(f.comp) && !estado.off.has(f.fam);
+      if (f.vis !== vis) { f.vis = vis; f.el.style.display = vis ? "" : "none"; }
+    }
+  }
 
   // ----- Datos por escena -----
   const posDe = (id) => (estado.escena === "mitocondria" ? cad.pos2 : cad.pos1).get(id) || null;
@@ -73,9 +103,11 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     ]);
     grupoRel = el("g", { class: "cad-rel" });
     grupoNodos = el("g", { class: "cad-nodos" });
-    grupo = el("g", { class: "capa-cadenas" }, [el("defs", {}, [marca, marcaRel]), grupoRel, grupoNodos]);
+    grupo = el("g", { class: "capa-cadenas" }, [el("defs", {}, [marca, marcaRel]), construirFantasmas(), grupoRel, grupoNodos]);
     grupo.addEventListener("pointerdown", (e) => { ultimoPunto = { x: e.clientX, y: e.clientY }; });
     grupo.addEventListener("click", (e) => {
+      const f = e.target.closest?.("g.fantasma");
+      if (f) { if (!(ultimoPunto && Math.hypot(e.clientX - ultimoPunto.x, e.clientY - ultimoPunto.y) > 6)) alSeleccionar(f.dataset.id); return; }
       const g = e.target.closest?.("g.cad");
       if (!g || e.target.closest?.("a")) return;
       if (ultimoPunto && Math.hypot(e.clientX - ultimoPunto.x, e.clientY - ultimoPunto.y) > 6) return;
@@ -97,19 +129,30 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     const G = geo(c, 0);
     if (!G.titulo) return null;
     const t = NOMBRE_CORTO[c.id] || acorta(c.nombre, 18);
-    const w = anchoTexto(t, FS[0]);
+    const w = anchoTexto(t, FS[0]) * 1.15;   // ancho real (negrita) frente a la estimacion del empaquetado
     return { t, x0: p.x + G.titulo.x - w / 2, x1: p.x + G.titulo.x + w / 2, y0: p.y + G.titulo.y - FS[0], y1: p.y + G.titulo.y + 4 };
   }
   // Titulos de nivel 0 que caben: los de la clave en orden de prioridad, sin pisar otro rotulo
-  function titulosVisibles(lista, k) {
+  // Las etiquetas de compartimento (rotulos del arte) son reservas: un titulo nunca se dibuja sobre ellas.
+  // Para los titulos se usa el ancho real de la fuente en negrita (mas ancho que la estimacion del empaquetado)
+  const etiquetas = cajasEtiquetas({ sinUbicacion: cad.zonas.has("sin-ubicacion"), factor: 0.66, alto: 1.3 });
+  // Tambien evita los puntos (compuestos) de las cadenas dibujadas: un rotulo no tapa una cadena.
+  function titulosVisibles(lista, k, dibujadas = []) {
     const ok = new Set();
     if (!textoVisible(0, k)) return ok;
-    const acept = [];
+    const acept = etiquetas.map((b) => ({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }));
+    const puntos = [];   // compuestos de cada cadena (con su dueno): el rotulo de otra cadena no los puede tapar
+    for (const c of dibujadas) {
+      const p = posDe(c.id);
+      if (!p) continue;
+      for (const q of geo(c, 0).nodos) puntos.push({ id: c.id, x0: p.x + q.x - 4, x1: p.x + q.x + 4, y0: p.y + q.y - 4, y1: p.y + q.y + 4 });
+    }
     for (const c of lista) {
       if (!c.clave) continue;
       const r = cajaRotulo(c, posDe(c.id));
       if (!r) continue;
-      if (acept.some((b) => r.x0 < b.x1 + 3 && b.x0 < r.x1 + 3 && r.y0 < b.y1 + 3 && b.y0 < r.y1 + 3)) continue;
+      const cruza = (b) => r.x0 < b.x1 + 3 && b.x0 < r.x1 + 3 && r.y0 < b.y1 + 3 && b.y0 < r.y1 + 3;
+      if (acept.some(cruza) || puntos.some((b) => b.id !== c.id && cruza(b))) continue;
       acept.push(r);
       ok.add(c.id);
     }
@@ -210,8 +253,16 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
         // La tarjeta y su nombre llevan el nombre completo (la imagen queda encima sin capturar el puntero)
         const dn = datosTip(nd.full || nd.nombre, q.i === 0 ? `Sustrato de ${c.nombre}` : `Producto del paso ${q.i}`, nd.full || nd.nombre);
         g.append(el("rect", { x: q.x, y: q.y, width: lado, height: lado, rx: "4", class: "cad-carta", stroke: col, ...dn }));
-        const lineas = partir(q.t, 13);
-        lineas.forEach((t, j) => g.append(el("text", { x: q.x + lado / 2, y: q.y + lado + 7 + j * 6.4, "font-size": FS[3], "text-anchor": "middle", class: "cad-txt", text: t, ...dn })));
+        if (!imagenDe(nd.base, quimica, manifiesto)) {
+          // Sin imagen de estructura: loseta con el nombre y un glifo generico de cadena carbonada (no una caja vacia)
+          partir(q.t, 11).forEach((t, j) => g.append(el("text", { x: q.x + lado / 2, y: q.y + 10 + j * 7, "font-size": FS[3], "text-anchor": "middle", class: "cad-txt cad-losa", text: t, ...dn })));
+          const yb = q.y + lado - 10, pts = [];
+          for (let j = 0; j <= 5; j++) pts.push(`${(q.x + 7 + j * (lado - 14) / 5).toFixed(1)},${(j % 2 ? yb - 6 : yb).toFixed(1)}`);
+          g.append(el("polyline", { points: pts.join(" "), class: "cad-glifo", fill: "none", stroke: col }));
+        } else {
+          const lineas = partir(q.t, 13);
+          lineas.forEach((t, j) => g.append(el("text", { x: q.x + lado / 2, y: q.y + lado + 7 + j * 6.4, "font-size": FS[3], "text-anchor": "middle", class: "cad-txt", text: t, ...dn })));
+        }
       }
       for (const f of G.flechas) {
         const raw = c.flechas[f.i] || {};
@@ -283,14 +334,19 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     estado.lod = nivel;
     if (!grupo) return;
     overlay.style.transform = `matrix(${v.k}, 0, 0, ${v.k}, ${v.tx}, ${v.ty})`;  // CSS: separadores con coma
+    // Modo interaccion (rueda, pinza, arrastre): solo se mueve el grupo (transform de #mundo); el dibujo
+    // completo se hace al asentarse la camara (setGesto(false)).
+    if (estado.gesto) { estado.pendiente = true; return; }
     const m = MARGEN / v.k;
     const vx0 = -v.tx / v.k - m, vy0 = -v.ty / v.k - m;
     const vx1 = (w - v.tx) / v.k + m, vy1 = (h - v.ty) / v.k + m;
     // Lienzo visible en mundo (sin margen): las zonas de toque se recortan a el
     estado.vis = { x0: -v.tx / v.k, y0: -v.ty / v.k, x1: (w - v.tx) / v.k, y1: (h - v.ty) / v.k };
     const visibles = [];
+    aplicarFantasmas();
     for (const c of listaEscena()) {
       if (estado.off.has(c.familia)) continue;
+      if (!capaVisible(c.zona)) continue;
       const p = posDe(c.id);
       if (!p) continue;   // sin hueco en el empaquetado: no se dibuja (la prueba de colocacion lo exige en 0)
       const b = geo(c, nivel).caja;
@@ -319,10 +375,11 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     const ids = new Set(dibujadas.map((c) => c.id));
     const enFoco = dibujadas.filter((c) => c.id === foco);
     const resto = dibujadas.filter((c) => c.id !== foco);
-    const titulos = titulosVisibles(dibujadas.filter((c) => niveles.get(c.id) === 0).sort((a, b) => (a.id < b.id ? -1 : 1)), v.k);
+    const titulos = titulosVisibles(dibujadas.filter((c) => niveles.get(c.id) === 0).sort((a, b) => (a.id < b.id ? -1 : 1)), v.k, dibujadas.filter((c) => niveles.get(c.id) === 0));
     const nodos = [...resto, ...enFoco].map((c) => dibujarCadena(c, niveles.get(c.id), posDe(c.id), v.k, titulos.has(c.id), c.id === foco));
     // Obstaculos de las pastillas de metabolito: rotulos y pastillas de paso de las cadenas dibujadas
-    const obst = [];
+    // (y las etiquetas de compartimento: una pastilla de metabolito no las tapa)
+    const obst = etiquetas.map((b) => ({ ...b }));
     for (const c of dibujadas) obst.push(...obstaculosDe(c, niveles.get(c.id), posDe(c.id), c.id === foco));
     // Conexiones entre cadenas (relaciones de data/relaciones.json); punto de union = compuesto si coincide
     marcaRel.setAttribute("markerWidth", String(PUNTA_PX / v.k));
@@ -483,6 +540,21 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     estado.off = new Set(off);
   }
 
+  // Capas del panel (mitocondriales, citoplasmaticas, peroxisomas, reticulo, nucleo, lisosomas, tejidos, membranas)
+  function setCapas(valores) {
+    for (const k of Object.keys(capas)) if (k in valores) capas[k] = !!valores[k];
+  }
+
+  // Gesto activo (rueda, pinza o arrastre): capa reducida (sin fantasmas, pastillas ni halos) y sin
+  // repintar los nodos. Al terminar (setGesto(false)) se hace el dibujo completo de la camara actual.
+  function setGesto(on) {
+    on = !!on;
+    if (estado.gesto === on) return;
+    estado.gesto = on;
+    if (grupo) grupo.classList.toggle("gesto", on);
+    if (!on && estado.pendiente && grupo) { estado.pendiente = false; actualizar({ k: estado.k, tx: estado.tx, ty: estado.ty }, estado.w, estado.h); }
+  }
+
   function setEscena(nombre) {
     estado.escena = nombre === "mitocondria" ? "mitocondria" : "celula";
   }
@@ -493,11 +565,14 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     actualizar,
     seleccionar,
     setFamilias,
+    setCapas,
     setEscena,
+    setGesto,
     objetivo,
     get escena() { return estado.escena; },
     estado: () => ({ ...estado, off: [...estado.off], vis: undefined }),
     ids: () => listaEscena().map((c) => c.id),
+    zonas: () => cad.zonas,
     visibles: () => (grupoNodos ? [...grupoNodos.querySelectorAll("g.cad")].map((g) => g.dataset.id) : []),
     posDe,
     resumen() {

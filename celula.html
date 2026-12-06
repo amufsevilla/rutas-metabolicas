@@ -45,6 +45,11 @@
             <li><label><input type="checkbox" data-capa="mitocondriales" checked> Rutas mitocondriales</label></li>
             <li><label><input type="checkbox" data-capa="citoplasmaticas" checked> Rutas citoplasmáticas</label></li>
             <li><label><input type="checkbox" data-capa="membranas" checked> Membranas</label></li>
+            <li><label><input type="checkbox" data-capa="peroxisomas" checked> Peroxisomas</label></li>
+            <li><label><input type="checkbox" data-capa="reticulo" checked> Retículo y Golgi</label></li>
+            <li><label><input type="checkbox" data-capa="nucleo" checked> Núcleo</label></li>
+            <li><label><input type="checkbox" data-capa="lisosomas" checked> Lisosomas</label></li>
+            <li><label><input type="checkbox" data-capa="tejidos" checked> Tejidos y sangre (fuera de la célula)</label></li>
             <li><label><input type="checkbox" data-capa="regulacion" checked> Regulación (+ / −)</label></li>
           </ul>
           <h3>Familias de rutas</h3>
@@ -163,12 +168,24 @@
         <h2>Leyenda</h2>
         <h3>Familias (color)</h3>
         <ul class="leyenda-lista" id="leyenda-familias"></ul>
-        <h3>Compartimentos (fondo)</h3>
-        <ul class="leyenda-lista">
-          <li><span class="muestra fondo-citosol"></span>Citosol / citoplasma</li>
-          <li><span class="muestra fondo-matriz"></span>Matriz mitocondrial</li>
-          <li><span class="muestra fondo-espacio"></span>Espacio intermembrana</li>
-          <li><span class="muestra fondo-membrana"></span>Membranas</li>
+        <h3>Compartimentos (color)</h3>
+        <ul class="leyenda-lista leyenda-comp" id="leyenda-compartimentos">
+          <li><span class="muestra comp-citosol"></span>Citosol</li>
+          <li><span class="muestra comp-matriz"></span>Matriz mitocondrial</li>
+          <li><span class="muestra comp-mint"></span>Membrana interna mitocondrial</li>
+          <li><span class="muestra comp-eims"></span>Espacio intermembrana</li>
+          <li><span class="muestra comp-mext"></span>Membrana externa mitocondrial</li>
+          <li><span class="muestra comp-peroxisoma"></span>Peroxisoma</li>
+          <li><span class="muestra comp-rer"></span>Retículo endoplasmático rugoso</li>
+          <li><span class="muestra comp-rel"></span>Retículo endoplasmático liso</li>
+          <li><span class="muestra comp-golgi"></span>Aparato de Golgi</li>
+          <li><span class="muestra comp-nucleo"></span>Núcleo</li>
+          <li><span class="muestra comp-lisosoma"></span>Lisosoma y endosomas</li>
+          <li><span class="muestra comp-pm"></span>Membrana plasmática</li>
+          <li><span class="muestra comp-extra"></span>Extracelular (sangre)</li>
+          <li><span class="muestra comp-tejidos"></span>Tejidos y señalización (fuera de la célula)</li>
+          <li><span class="muestra comp-sin"></span>Sin ubicación documentada</li>
+          <li><span class="fantasma-leyenda" aria-hidden="true"></span>Fantasma: la ruta también ocurre aquí; púlsalo para abrirla</li>
         </ul>
         <h3>Flechas</h3>
         <ul class="leyenda-lista">
