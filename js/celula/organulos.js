@@ -5,16 +5,19 @@
 // la celula (rectangulo redondeado), la banda de fuera de la celula (rectangulos) y la membrana
 // plasmatica (franja rectangular dentro de la celula).
 
-export const MUNDO = { ancho: 1200, alto: 960 };
-export const CELULA = { x0: 40, y0: 24, x1: 1160, y1: 760, r: 170 };
-export const BANDA = { y0: 776, y1: 950 };
+// Celula mas alta que antes (y1 900): el citosol libre debe alojar las cadenas citosolicas en filas.
+export const MUNDO = { ancho: 1200, alto: 1172 };
+export const CELULA = { x0: 40, y0: 24, x1: 1160, y1: 900, r: 170 };
+// Banda exterior (sangre y tejidos), ajustada al contenido (cadenas-datos.js: RANURA.banda).
+export const BANDA = { y0: 936, y1: 1156 };
 // Franja de la membrana plasmatica (receptores, transportes): dentro de la celula, bajo su borde.
-export const FRANJA_PM = { x0: 110, x1: 1090, y0: 64, y1: 136 };
-// Subzonas de la banda exterior: sangre (extracelular), tejidos y sin ubicacion.
+// Empieza en y 40 (dentro de la celula; incluye el rotulo) y sus cadenas van bajo el rotulo.
+export const FRANJA_PM = { x0: 170, x1: 1030, y0: 40, y1: 136 };
+// Subzonas de la banda exterior: sangre (extracelular) y tejidos. 'sin-ubicacion' solo reserva (sin cadenas).
 export const BANDA_ZONAS = {
-  extracelular: { x0: 40, x1: 380 },
-  tejidos: { x0: 400, x1: 1000 },
-  "sin-ubicacion": { x0: 1020, x1: 1160 },
+  extracelular: { x0: 40, x1: 400, y1: 1058 },   // su altura: la de sus filas (no toda la banda)
+  tejidos: { x0: 420, x1: 1160 },
+  "sin-ubicacion": { x0: 1120, x1: 1160 },
 };
 
 // Mitocondria: membrana externa (contorno), espacio intermembrana (anillo), membrana interna
@@ -91,7 +94,7 @@ export function dentroCompartimento(comp, x, y) {
     case "golgi": return enE(GOLGI, x, y);
     case "nucleo": return enE(NUCLEO, x, y);
     case "lisosoma": return enE(LISOSOMA, x, y);
-    case "extracelular": return enR({ x0: BANDA_ZONAS.extracelular.x0, x1: BANDA_ZONAS.extracelular.x1, y0: BANDA.y0, y1: BANDA.y1 }, x, y);
+    case "extracelular": return enR({ x0: BANDA_ZONAS.extracelular.x0, x1: BANDA_ZONAS.extracelular.x1, y0: BANDA.y0, y1: BANDA_ZONAS.extracelular.y1 }, x, y);
     case "tejidos": return enR({ x0: BANDA_ZONAS.tejidos.x0, x1: BANDA_ZONAS.tejidos.x1, y0: BANDA.y0, y1: BANDA.y1 }, x, y);
     case "sin-ubicacion": return enR({ x0: BANDA_ZONAS["sin-ubicacion"].x0, x1: BANDA_ZONAS["sin-ubicacion"].x1, y0: BANDA.y0, y1: BANDA.y1 }, x, y);
     default: return false;
@@ -100,7 +103,7 @@ export function dentroCompartimento(comp, x, y) {
 
 // Caja (bbox) de un compartimento: para acotar la busqueda de colocacion.
 export const CAJA_COMPARTIMENTO = {
-  citosol: { x0: 40, y0: 24, x1: 1160, y1: 760 },
+  citosol: { x0: 40, y0: 24, x1: 1160, y1: 900 },
   "membrana-plasmatica": { ...FRANJA_PM },
   "mitocondria-matriz": { x0: 348, y0: 296, x1: 852, y1: 504 },
   "mitocondria-membrana-interna": { x0: 328, y0: 228, x1: 872, y1: 572 },
@@ -112,7 +115,7 @@ export const CAJA_COMPARTIMENTO = {
   golgi: { x0: 107, y0: 576, x1: 223, y1: 644 },
   nucleo: { x0: 78, y0: 358, x1: 262, y1: 542 },
   lisosoma: { x0: 248, y0: 204, x1: 352, y1: 268 },
-  extracelular: { x0: BANDA_ZONAS.extracelular.x0, y0: BANDA.y0, x1: BANDA_ZONAS.extracelular.x1, y1: BANDA.y1 },
+  extracelular: { x0: BANDA_ZONAS.extracelular.x0, y0: BANDA.y0, x1: BANDA_ZONAS.extracelular.x1, y1: BANDA_ZONAS.extracelular.y1 },
   tejidos: { x0: BANDA_ZONAS.tejidos.x0, y0: BANDA.y0, x1: BANDA_ZONAS.tejidos.x1, y1: BANDA.y1 },
   "sin-ubicacion": { x0: BANDA_ZONAS["sin-ubicacion"].x0, y0: BANDA.y0, x1: BANDA_ZONAS["sin-ubicacion"].x1, y1: BANDA.y1 },
 };
@@ -134,7 +137,7 @@ export function formasDe(comp) {
     case "citosol": return [{ tipo: "rect", x0: CELULA.x0, y0: CELULA.y0, x1: CELULA.x1, y1: CELULA.y1 }];
     case "extracelular": case "tejidos": case "sin-ubicacion": {
       const z = comp === "sin-ubicacion" ? BANDA_ZONAS["sin-ubicacion"] : BANDA_ZONAS[comp];
-      return [{ tipo: "rect", x0: z.x0, x1: z.x1, y0: BANDA.y0, y1: BANDA.y1 }];
+      return [{ tipo: "rect", x0: z.x0, x1: z.x1, y0: BANDA.y0, y1: z.y1 ?? BANDA.y1 }];
     }
     default: return [];
   }
@@ -151,7 +154,7 @@ export function anclaFantasma(comp, k = 0) {
     return { x: f.cx + f.rx * s * Math.cos(ang), y: f.cy + f.ry * s * Math.sin(ang) };
   }
   if (comp === "citosol") return { x: 60, y: 420 + 46 * k };
-  if (comp === "membrana-plasmatica") return { x: 130 + 90 * k, y: FRANJA_PM.y1 - 8 };   // al pie de la franja (el rotulo esta encima)
+  if (comp === "membrana-plasmatica") return { x: FRANJA_PM.x0 + 30 + 90 * k, y: FRANJA_PM.y1 - 8 };   // al pie de la franja (el rotulo esta encima)
   return { x: f.x0 + 30 + 60 * k, y: BANDA.y1 - 12 };   // banda exterior: al pie, bajo los rotulos
 }
 
@@ -164,14 +167,14 @@ export const ETIQUETAS = [
   { texto: "Núcleo", x: 170, y: 520, anclaje: "middle", clase: "zona-org", fs: 14 },
   { texto: "Retículo rugoso", x: 150, y: 226, anclaje: "middle", clase: "zona-org", fs: 10 },
   { texto: "Retículo liso", x: 1020, y: 415, anclaje: "middle", clase: "zona-org", fs: 12 },
-  { texto: "Aparato de Golgi", x: 165, y: 664, anclaje: "middle", clase: "zona-org", fs: 10 },
+  { texto: "Aparato de Golgi", x: 165, y: 620, anclaje: "middle", clase: "zona-org", fs: 10 },
   { texto: "Lisosoma", x: 300, y: 290, anclaje: "middle", clase: "zona-org", fs: 10 },
   { texto: "Peroxisoma", x: 1010, y: 318, anclaje: "middle", clase: "zona-org", fs: 10 },
-  { texto: "Peroxisoma", x: 300, y: 578, anclaje: "middle", clase: "zona-org", fs: 10 },
-  { texto: "Peroxisoma", x: 830, y: 556, anclaje: "middle", clase: "zona-org", fs: 10 },
-  { texto: "Sangre (extracelular)", x: 210, y: 800, anclaje: "middle", clase: "zona-fuera", fs: 12 },
-  { texto: "Tejidos y señalización", x: 700, y: 800, anclaje: "middle", clase: "zona-fuera", fs: 12 },
-  { texto: "Sin ubicación", x: 1090, y: 800, anclaje: "middle", clase: "zona-fuera", fs: 10, comp: "sin-ubicacion" },
+  { texto: "Peroxisoma", x: 300, y: 684, anclaje: "middle", clase: "zona-org", fs: 10 },
+  { texto: "Peroxisoma", x: 830, y: 684, anclaje: "middle", clase: "zona-org", fs: 10 },
+  { texto: "Sangre (extracelular)", x: 220, y: 958, anclaje: "middle", clase: "zona-fuera", fs: 12 },
+  { texto: "Tejidos y señalización", x: 790, y: 958, anclaje: "middle", clase: "zona-fuera", fs: 12 },
+  { texto: "Sin ubicación", x: 1140, y: 958, anclaje: "middle", clase: "zona-fuera", fs: 10, comp: "sin-ubicacion" },
 ];
 
 // Cajas (mundo) de las etiquetas: reservadas para que las cadenas no las tapen.

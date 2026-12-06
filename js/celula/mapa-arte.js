@@ -108,7 +108,7 @@ export function dibujarOrganulos({ sinUbicacion = true } = {}) {
   grupo.append(el("rect", { x: CELULA.x0, y: BANDA.y0, width: x1Banda - CELULA.x0, height: BANDA.y1 - BANDA.y0, rx: 22, class: "banda-fuera" }));
   for (const [id, z] of Object.entries(BANDA_ZONAS)) {
     if (id === "sin-ubicacion" && !sinUbicacion) continue;
-    grupo.append(el("rect", { x: z.x0, y: BANDA.y0, width: z.x1 - z.x0, height: BANDA.y1 - BANDA.y0, rx: 0, class: `banda-zona banda-${id}` }));
+    grupo.append(el("rect", { x: z.x0, y: BANDA.y0, width: z.x1 - z.x0, height: (z.y1 ?? BANDA.y1) - BANDA.y0, rx: 0, class: `banda-zona banda-${id}` }));
   }
   // Franja de la membrana plasmatica: con sus cadenas (receptores y transportes) y su rotulo
   grupo.append(el("rect", { x: FRANJA_PM.x0, y: FRANJA_PM.y0, width: FRANJA_PM.x1 - FRANJA_PM.x0, height: FRANJA_PM.y1 - FRANJA_PM.y0, rx: 14, class: "franja-pm" }));

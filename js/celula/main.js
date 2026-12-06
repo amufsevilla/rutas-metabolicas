@@ -6,6 +6,7 @@ import { ubicacionDe } from "./ubicaciones.js";
 import { crearCapaCadenas } from "./cadenas-capa.js";
 import { ESCENA_MITOCONDRIA, MIGAS } from "./mapa-escenas.js";
 import { iniciarTooltips, reposicionarTooltip, datosTip } from "./tooltip.js";
+import { crearPopup } from "./popup.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -71,22 +72,25 @@ async function iniciar() {
     }
     return m;
   };
+  // Ventana de detalle: se abre al pulsar una cadena (sin mover el mapa)
+  let popup = null;
   const capa = crearCapaCadenas({
     cad, overlay: $("#capa-mol"), quimica, manifiesto,
-    alSeleccionar: (id) => vista.seleccionar(id),
+    alSeleccionar: (id) => { vista.seleccionar(id); popup.abrir(id); },
     nombreFamilia,
     margenes: margenesMapa,
   });
 
   let fichaId = null;   // ruta mostrada en la ficha aunque no este en el mapa
   vista = crearVista({ svg: $("#lienzo"), modelo, alCambiar: (r) => actualizar(r), alFueraMapa: (id) => llevarA(id), cadenas: capa });
-  // Doble clic (o doble toque) en una cadena: vuelo a su nivel 3
-  $("#lienzo").addEventListener("dblclick", (e) => {
-    const g = e.target.closest?.("g.cad");
-    if (!g) return;
-    const t = capa.objetivo(g.dataset.id);
-    if (t) vista.volarA(t.cx, t.cy, t.k);
+  popup = crearPopup({
+    modelo, cad, quimica, manifiesto, nombreFamilia,
+    alCerrar: () => vista.limpiarSeleccion(),
+    alVerEnMapa: (id) => { const t = capa.objetivo(id); if (t) vista.volarA(t.cx, t.cy, t.k, 600); },
+    alAbrirConexion: (id) => { popup.cerrar({ cambiando: true }); vista.seleccionar(id); popup.abrir(id); },
   });
+  // Doble clic (o doble toque) en una cadena: vuelo a su nivel 3
+  // (el doble clic en el lienzo lo gestiona mapa-vista: zoom 2x en el punto; no selecciona ni vuela)
   const svgEl = $("#lienzo");
   const esPantallaMovil = () => window.matchMedia("(max-width: 700px)").matches;
 
@@ -141,11 +145,14 @@ async function iniciar() {
     if (vista.escenaId !== "celula") vista.irA("celula");
     const t = capa.objetivo(id);
     if (t) {
+      // Busqueda, menu o lista: el mapa se desplaza (600 ms) y despues se abre la ventana de la ruta
       fichaId = null;
       const res0 = vista.resumen();
       if (res0.familiasOff.includes(r.familia)) vista.setFamilia(r.familia, true);
-      vista.volarA(t.cx, t.cy, t.k);
+      popup.cerrar({ cambiando: true });
+      vista.volarA(t.cx, t.cy, t.k, 600);
       vista.seleccionar(id);
+      setTimeout(() => popup.abrir(id), 620);
       return;
     }
     // La ruta no esta en el mapa: se muestra su ficha y se abre su familia en la lista.
@@ -160,7 +167,10 @@ async function iniciar() {
     const r = modelo.porId.get(rutaId);
     const cont = $("#ficha");
     if (!r) {
-      cont.replaceChildren(crearEl("p", { class: "ayuda", text: "Ninguna ruta seleccionada. Pulsa un nodo del mapa para ver su ruta, sus conexiones y su regulación." }));
+      // Vista general (sin seleccion): las conexiones principales van aqui, no como lineas sobre el mapa
+      cont.replaceChildren(
+        crearEl("p", { class: "ayuda", text: "Ninguna ruta seleccionada. Toca una ruta del mapa para ver sus detalles, sus conexiones y su regulación. Rueda o pellizco: zoom. Arrastra: mover." }),
+      );
       return;
     }
     const c = r.regulacionClasif;
@@ -272,26 +282,38 @@ async function iniciar() {
   }
 
   // ----- Migas, escala, minimapa, paneles nivel 2 -----
-  function renderMigas(escena) {
-    const partes = MIGAS[escena];
+  // Migas: Mapa › Célula › <compartimento> › <ruta> (la ruta seleccionada). Cada parte cabe o se recorta con tooltip.
+  function renderMigas(escena, sel) {
+    const partes = [...MIGAS[escena]];
+    const ruta = sel ? modelo.porId.get(sel) : null;
+    if (ruta) {
+      const zona = cad.porId.get(sel)?.zona;
+      if (zona && ZONA_TITULO[zona]) partes.push(ZONA_TITULO[zona]);
+      partes.push(ruta.nombre);
+    }
     const items = partes.map((t, i) => {
       const ultimo = i === partes.length - 1;
-      if (ultimo) return crearEl("li", {}, [crearEl("span", { "aria-current": "page", text: t })]);
-      return crearEl("li", {}, [crearEl("button", { type: "button", class: "migas-btn", text: t, onclick: () => vista.irA("celula") })]);
+      if (ultimo) return crearEl("li", { class: "migas-fin" }, [crearEl("span", { class: "migas-txt", "aria-current": "page", text: t, ...datosTip(t, "Ubicación actual") })]);
+      return crearEl("li", {}, [crearEl("button", { type: "button", class: "migas-btn", text: t, ...datosTip(t, "Volver a la vista general"), onclick: () => (ruta ? vista.limpiarSeleccion() : vista.irA("celula")) })]);
     });
     $("#migas").replaceChildren(...items.flatMap((li, i) => (i ? [crearEl("li", { class: "sep", "aria-hidden": "true", text: "›" }), li] : [li])));
   }
 
+  // Indicador: zoom relativo (x1 = vista inicial, logaritmico en la barra) y nivel de detalle
   function renderEscala(r) {
     const cfg = ESCALA[r.escena];
-    const px = Math.max(24, Math.min(160, cfg.unidades * r.vista.k));
-    $("#escala-barra").style.width = `${px}px`;
-    $("#escala-texto").textContent = cfg.texto;
+    const rel = r.zoomRel ?? 1;
+    const max = Math.log(r.kMax / r.kMin || 60);
+    const frac = Math.max(0, Math.min(1, Math.log(rel) / max));
+    $("#escala-barra").style.width = `${Math.round(24 + frac * 136)}px`;
+    const nivel = r.cadenas?.nivel ? ` · ${r.cadenas.nivel}` : "";
+    $("#escala-texto").textContent = `x${rel.toFixed(1)}${nivel}`;
+    $("#escala-texto").title = `${cfg.texto}. Zoom ${rel.toFixed(1)} veces la vista inicial`;
   }
 
   function actualizar(r) {
     const nivel2 = r.nivel === 2;
-    renderMigas(r.escena);
+    renderMigas(r.escena, r.sel);
     vista.pintarMiniatura($("#mini"));
     renderEscala(r);
     $("#paneles-n2").hidden = !nivel2;
@@ -302,10 +324,11 @@ async function iniciar() {
     $$("[data-capa]").forEach((cb) => { cb.checked = !!r.capas[cb.dataset.capa]; });
     $$(".chip-tejido").forEach((b) => b.setAttribute("aria-pressed", String(r.tejido === b.dataset.tejido)));
     // Ficha, conexiones y listas
-    const selRuta = r.sel && modelo.porId.has(r.sel) ? r.sel : null;
+    // La ficha de la cadena seleccionada vive en la ventana (popup.js): el panel muestra la vista general
+    // (conexiones principales, leyenda). Solo una ruta fuera del mapa se muestra aqui.
     if (r.sel) fichaId = null;
-    renderFicha(selRuta || fichaId, r.explicacion);
-    renderConexiones(selRuta);
+    renderFicha(fichaId, r.explicacion);
+    renderConexiones(null);
     renderListaExpandida(r);
     $("#sheet-n2-tab").textContent = "Regulación";
     if (nivel2) renderPanelesN2();
@@ -485,7 +508,7 @@ async function iniciar() {
       if (inicio === null) return;
       const dy = inicio - e.clientY;
       if (Math.abs(dy) > 4) moved = true;
-      const max = window.innerHeight * 0.45;
+      const max = window.innerHeight * 0.35;   // igual que max-height: 35dvh de .panel (css/celula.css)
       const nuevo = Math.max(56, Math.min(max, alto0 + dy));
       panel.classList.remove("plegada");
       panel.style.setProperty("--alto-hoja", `${nuevo}px`);
@@ -503,8 +526,8 @@ async function iniciar() {
   }
 
   // ----- Controles de zoom -----
-  $("#zoom-mas").addEventListener("click", () => vista.zoom(1.25));
-  $("#zoom-menos").addEventListener("click", () => vista.zoom(0.8));
+  $("#zoom-mas").addEventListener("click", () => vista.zoom(1.5));
+  $("#zoom-menos").addEventListener("click", () => vista.zoom(1 / 1.5));
   $("#zoom-inicio").addEventListener("click", () => vista.escenaInicial());
   $("#zoom-pantalla").addEventListener("click", async () => {
     const caja = $("#lienzo-caja");
@@ -524,18 +547,8 @@ async function iniciar() {
     btnMini.setAttribute("aria-pressed", String(on));
   });
 
-  // ----- Aviso de primera visita: se cierra al primer toque en el mapa o con su boton -----
-  const pista = $("#pista-primera");
-  const leerVisto = () => { try { return localStorage.getItem("celula.pistaVista") === "1"; } catch { return false; } };
-  const marcarVisto = () => { try { localStorage.setItem("celula.pistaVista", "1"); } catch { /* sin almacenamiento: el aviso vuelve */ } };
-  const cerrarPista = () => { pista.hidden = true; marcarVisto(); };
-  if (!leerVisto()) {
-    pista.hidden = false;
-    svgEl.addEventListener("pointerdown", cerrarPista, { once: true });
-    // Se retira sola a los 8 s (no tapa la celula mas tiempo del necesario); no se marca como vista
-    setTimeout(() => { if (!pista.hidden) pista.hidden = true; }, 8000);
-  }
-  $("#pista-cerrar").addEventListener("click", cerrarPista);
+  // Sin avisos flotantes sobre el mapa: la primera vez las pistas de uso estan en el panel de la ruta.
+  $("#pista-primera").hidden = true;
 
   // ----- Capas -----
   $$("[data-capa]").forEach((cb) => cb.addEventListener("change", () => vista.setCapa(cb.dataset.capa, cb.checked)));

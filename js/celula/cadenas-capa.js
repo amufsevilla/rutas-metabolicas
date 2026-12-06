@@ -1,57 +1,152 @@
-// Capa de cadenas (SVG + imagenes HTML): dibuja las cadenas de las rutas en el nivel de detalle
-// que corresponde a la escala de la camara (lod(k)). Solo dibuja lo que cae en el encuadre.
-// Las imagenes de estructura (LOD3) son <img> en una capa superpuesta que sigue a la camara.
-// Rotulos: cada texto que puede cortarse lleva data-tip (texto completo, ver tooltip.js) y una zona
-// de toque transparente >= 24 px (44 tactil) recortada al lienzo visible.
-import { ZONA_TITULO, lod, disposicion, FS, textoVisible, anchoTexto, nodoDeMetabolito, imagenDe, LOD_UMBRAL, ZONAS_MITO, TARJETA, NOMBRE_CORTO, esPrincipal, resolverNiveles, acorta } from "./cadenas-datos.js";
+// Capa de cadenas: dibuja las 132 cadenas en pantalla (SVG superpuesto al mapa, coordenadas px).
+// La geometria de cada cadena es FIJA en unidades de mundo (cadenas-datos.js: geometriaCadena). El zoom
+// solo cambia el detalle, segun el espaciado en pantalla d = s * k de cada cadena (TIERS, con fundido
+// cruzado en bandasDetalle). Los textos se colocan por prioridad y solo se dibujan si no pisan otro
+// texto, un punto de otra cadena ni un rotulo de compartimento: no hay solapes por construccion.
+// Sin seleccion no se dibuja ninguna conexion. Con una cadena seleccionada, sus conexiones se trazan
+// como rutas ortogonales (tramos horizontales y verticales, esquinas redondeadas) por canales libres.
+// Las imagenes de estructura son <img> en la capa superpuesta #capa-mol (naturalWidth > 0 al cargar).
+import { geometriaCadena, espaciado, bandasDetalle, nivelDominante, TIERS, anchoTexto, NOMBRE_CORTO, NOMBRE_FAMILIA, acorta, nodoDeMetabolito, imagenDe, ZONA_TITULO, regionRanura } from "./cadenas-datos.js";
 import { el } from "./mapa-arte.js";
-import { datosTip, toquePx } from "./tooltip.js";
+import { datosTip } from "./tooltip.js";
 import { CAPA_DE_ZONA, cajasEtiquetas } from "./organulos.js";
 
-const KMAX_CADENA = 4.2;
-const TIT3 = 7.5;      // titulo de la cadena en el nivel 3 (en unidades de mundo)
-const MARGEN = 30;     // margen de encuadre (px de pantalla) para el culling
-const ENLACE3 = "Ver ruta completa ↗";
-const PUNTA_PX = 10;   // punta de las conexiones entre cadenas: tamano en pantalla (px), sea cual sea el zoom
-// Candidatos de la pastilla de metabolito sobre su conexion: fraccion del trazo y desplazamiento lateral (u. de mundo)
-const TS_PASTILLA = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
-const DS_PASTILLA = [0, 10, -10, 20, -20, 30, -30, 42, -42, 56, -56];
+const FS = 11.5;            // tamano minimo del texto del mapa (px): por debajo solo se dibujan puntos
+const FS_TIT_MAX = 22;      // tamano maximo del titulo de la cadena (px)
+const PUNTA_PX = 10;        // punta de las conexiones entre cadenas (px, fija)
+const GROSOR_CONEXION = 1.5; // grosor de las conexiones (px)
+const RADIO_ESQUINA = 6;    // radio de las esquinas de las conexiones (px)
+const CELDA = 96;           // lado de la rejilla de colisiones (px): celdas grandes, pocas por rotulo (el resultado no depende del tamano)
+const MARGEN = 30;          // margen de culling (px)
+const ALFA_MIN = 0.02;      // por debajo de esta opacidad un elemento no se dibuja
+const CW_TIT = 0.56;        // ancho medio de un caracter (fraccion del tamano de fuente) para recortar titulos
+const RELACIONES_REF = 1.8; // espaciado minimo (uds. de mundo, = S_BASE): referencia del indicador de nivel
+const LINEA = 13;           // separacion entre lineas de un mismo rotulo (px): la caja de cada linea mide 0,8 FS + 2,5 (ver nuevoItem)
 
-// Cofactor de un paso en el nivel 2: a la derecha de la flecha, en el hueco entre filas si el paso salta de fila
-// o centrado sobre la flecha en la misma fila (siempre en el hueco libre entre pastillas)
-function chipNivel2(f) {
-  const t = f.chips.length > 1 ? `${f.chips[0]}+` : f.chips[0];
-  if (f.salto) return { t, x: (f.x1 + f.x2) / 2 + 5, y: (f.y1 + f.y2) / 2 + 2.2, anchor: "start" };
-  return { t, x: (f.x1 + f.x2) / 2, y: f.y1 - 2.5, anchor: "middle" };
+// Rejilla de colisiones para los textos (px). Tipos: "p" puntos de nodos (dueno = id de su cadena; sus
+// propios textos los ignoran), "t" textos colocados, "e" rotulos de compartimento.
+function rejilla() {
+  // Claves numericas (x e y desplazados para que sean positivos): sin cadenas de texto por celda
+  const SESGO = 1 << 20, ANCHO = 1 << 22;
+  const m = new Map();
+  const celdas = (b) => {
+    const out = [];
+    const x0 = Math.floor(b.x0 / CELDA), x1 = Math.floor(b.x1 / CELDA);
+    const y0 = Math.floor(b.y0 / CELDA), y1 = Math.floor(b.y1 / CELDA);
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) out.push((x + SESGO) * ANCHO + (y + SESGO));
+    }
+    return out;
+  };
+  return {
+    add(b) {
+      for (const c of celdas(b)) {
+        let l = m.get(c);
+        if (!l) m.set(c, (l = []));
+        l.push(b);
+      }
+    },
+    choca(b, dueno, margen = 1) {
+      for (const c of celdas(b)) {
+        const l = m.get(c);
+        if (!l) continue;
+        for (const o of l) {
+          if (o.kind === "p" && o.id === dueno) continue;
+          if (b.x0 < o.x1 + margen && o.x0 < b.x1 + margen && b.y0 < o.y1 + margen && o.y0 < b.y1 + margen) return true;
+        }
+      }
+      return false;
+    },
+  };
 }
 
-// Fila del titulo en el nivel 3 (titulo recortado, insignias y enlace), en coordenadas locales de la cadena.
-// tope: borde derecho permitido (local); por defecto, el de la caja. En pantallas estrechas se pasa el ancho visible.
-function filaNivel3(c, G, tope = Infinity) {
-  const reg = c.regulacion;
-  const sitioReg = (reg.activa.length ? 10 : 0) + (reg.inhibe.length ? 10 : 0);
-  const limite = Math.min(G.caja.x1 - 4, tope) - anchoTexto(ENLACE3, TIT3) - 8 - sitioReg;
-  let t = G.titulo ? G.titulo.t : "";
-  while (G.titulo && G.titulo.x + anchoTexto(t, TIT3) > limite && t.length > 6) t = t.slice(0, -2).trimEnd();
-  if (G.titulo && t !== G.titulo.t) t = t.replace(/\s*$/, "") + "…";
-  const x0 = G.titulo ? G.titulo.x : 0;
-  return { t, x0, x1: x0 + anchoTexto(t, TIT3) + 8 + sitioReg + 4 + anchoTexto(ENLACE3, TIT3) };
+// Segmento axis-aligned contra una caja (con margen): true si lo cruza
+function segmentoCorta(a, b, r, m = 2) {
+  const x0 = Math.min(a.x, b.x) - m, x1 = Math.max(a.x, b.x) + m;
+  const y0 = Math.min(a.y, b.y) - m, y1 = Math.max(a.y, b.y) + m;
+  return x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1;
 }
 
-// margenes(): { l, r, t, b } en px del lienzo ocupados por controles (se excluyen al encuadrar una cadena)
+// Ruta ortogonal entre dos cajas (px): H-V-H o V-H-V por el canal libre que menos obstaculos cruce.
+// obst: cajas que la ruta no debe cruzar (cadenas y rotulos ajenos). desp: desplazamiento del canal (agrupa paralelas).
+function rutaOrtogonal(A, B, obst, desp = 0) {
+  const cA = { x: (A.x0 + A.x1) / 2, y: (A.y0 + A.y1) / 2 };
+  const cB = { x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2 };
+  const candX = [], candY = [];
+  for (const o of obst) { candX.push(o.x0 - 8, o.x1 + 8); candY.push(o.y0 - 8, o.y1 + 8); }
+  const mx = (cA.x + cB.x) / 2 + desp, my = (cA.y + cB.y) / 2 + desp;
+  const cerca = (lista, c) => lista.slice().sort((p, q) => Math.abs(p - c) - Math.abs(q - c)).slice(0, 40);
+  const opciones = [];
+  const sx = cB.x >= cA.x ? A.x1 : A.x0, ex = cB.x >= cA.x ? B.x0 : B.x1;
+  const sy = cB.y >= cA.y ? A.y1 : A.y0, ey = cB.y >= cA.y ? B.y0 : B.y1;
+  for (const x of [...cerca(candX, mx), mx]) opciones.push([{ x: sx, y: cA.y }, { x, y: cA.y }, { x, y: cB.y }, { x: ex, y: cB.y }]);
+  for (const y of [...cerca(candY, my), my]) opciones.push([{ x: cA.x, y: sy }, { x: cA.x, y }, { x: cB.x, y }, { x: cB.x, y: ey }]);
+  let mejor = null, mejorN = Infinity, mejorL = Infinity;
+  for (const p of opciones) {
+    let n = 0;
+    for (let i = 0; i < p.length - 1; i++) for (const o of obst) if (segmentoCorta(p[i], p[i + 1], o)) n++;
+    const L = Math.abs(p[0].x - p[3].x) + Math.abs(p[0].y - p[3].y);
+    if (n < mejorN || (n === mejorN && L < mejorL)) { mejor = p; mejorN = n; mejorL = L; }
+  }
+  return mejor;
+}
+
+// Trazo SVG de una polilinea axis-aligned con esquinas redondeadas (radio r)
+function trazoRedondeado(p, r = RADIO_ESQUINA) {
+  let d = `M${p[0].x} ${p[0].y}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = p[i - 1], b = p[i], c = p[i + 1];
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y) || 1, l2 = Math.hypot(c.x - b.x, c.y - b.y) || 1;
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    const p1 = { x: b.x + ((a.x - b.x) / l1) * rr, y: b.y + ((a.y - b.y) / l1) * rr };
+    const p2 = { x: b.x + ((c.x - b.x) / l2) * rr, y: b.y + ((c.y - b.y) / l2) * rr };
+    d += ` L${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Q${b.x} ${b.y} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+  }
+  const f = p[p.length - 1];
+  return `${d} L${f.x} ${f.y}`;
+}
+
+// Partir un nombre en hasta dos lineas de `max` caracteres.
+// Titulo de una cadena que cabe en `ancho` px (fuente fs): completo, recortado con '…' o null si no cabe
+// al menos 4 caracteres (entonces no se dibuja; el nombre sigue en el globo y en la ventana de la ruta).
+function ajustaTitulo(t, fs, ancho) {
+  const avail = ancho - 4;
+  const por = (n) => anchoTexto(n, fs) * 1.08;
+  if (por(t) <= avail) return t;
+  let n = Math.floor(avail / (CW_TIT * fs * 1.08)) - 1;
+  while (n >= 4 && por(t.slice(0, n).trimEnd() + "…") > avail) n--;
+  return n >= 4 ? t.slice(0, n).trimEnd() + "…" : null;
+}
+
+function partir(t, max) {
+  const s = String(t);
+  if (s.length <= max) return [s];
+  const corte = s.lastIndexOf(" ", max);
+  const a = corte > 3 ? s.slice(0, corte) : s.slice(0, max);
+  const resto = s.slice(a.length).trim();
+  return [a, resto.length > max ? `${resto.slice(0, Math.max(1, max - 1))}…` : resto];
+}
+const recorta = (t, max) => (String(t).length > max ? `${String(t).slice(0, Math.max(1, max - 1)).trimEnd()}…` : String(t));
+
 export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, alSeleccionar = () => {}, nombreFamilia = (f) => f, margenes = () => ({ l: 0, r: 0, t: 0, b: 0 }) }) {
-  const estado = { escena: "celula", sel: null, off: new Set(), k: 1, lod: 0, w: 1, h: 1, visibles: 0, rels: 0, tx: 0, ty: 0, vis: null, gesto: false, pendiente: false };
+  const estado = { escena: "celula", sel: null, off: new Set(), k: 1, tx: 0, ty: 0, w: 1, h: 1, lod: 0, tier: 0, nivel: "Orgánulos", visibles: 0, rels: 0, gesto: false };
   // Linea secundaria del rotulo de una ruta: pasos, familia y tema
   const subRuta = (c) => [`${c.pasos} ${c.pasos === 1 ? "paso" : "pasos"}`, nombreFamilia(c.familia), c.tema ? `Tema ${c.tema}` : "", `Ubicación: ${ZONA_TITULO[c.zona] || c.zona}`].filter(Boolean).join(" · ");
+  const datosRuta = (c) => datosTip(c.nombre, subRuta(c));
+  const datosEnz = (c, f) => {
+    const raw = c.flechas[f.i] || {};
+    return datosTip(f.e || "", `Paso ${raw.paso ?? f.i + 1} de ${c.pasos}${raw.cof ? ` · Cofactores: ${raw.cof}` : ""}`);
+  };
   let grupo = null;
+  const imgCache = new Map();   // <img> de estructura reutilizadas entre cuadros (ver seccion 4 de actualizar)
+  let grupoFant = null;
   let grupoRel = null;
   let grupoNodos = null;
-  let marcaRel = null;   // punta de las conexiones: tamano fijo en pantalla (se ajusta al zoom en actualizar)
-  const cacheGeo = new Map();
-  let ultimoPunto = null;
   // Capas del panel (true = visibles). Las cadenas de una capa oculta no se dibujan (ni sus fantasmas).
   const capas = { mitocondriales: true, citoplasmaticas: true, membranas: true, regulacion: true, peroxisomas: true, reticulo: true, nucleo: true, lisosomas: true, tejidos: true };
   const capaVisible = (zona) => capas[CAPA_DE_ZONA[zona]] !== false;
+  // Etiquetas de compartimento (mundo): obstaculos fijos de los textos
+  const etiquetasMundo = cajasEtiquetas({ sinUbicacion: cad.zonas.has("sin-ubicacion"), factor: 0.66, alto: 1.3 });
   // Fantasmas: marca en cada compartimento secundario de una ruta; pulsarla selecciona la ruta real
   const fantasmas = [];
   function construirFantasmas() {
@@ -64,505 +159,470 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
         class: "fantasma", "data-id": c.id, "data-comp": f.comp, role: "button", tabindex: "0",
         "data-tip": `También ocurre en: ${nom}`, "aria-label": `${c.nombre}: también ocurre en ${nom}. Abrir la ruta`,
       }, [
-        el("circle", { cx: f.x, cy: f.y, r: 9, class: "fantasma-anillo", stroke: c.color }),
-        el("path", { d: `M${f.x - 4} ${f.y + 1.5} l2.6 -2.6 M${f.x + 1.4} ${f.y - 1.5} l2.6 -2.6`, class: "fantasma-enlace", fill: "none", stroke: c.color }),
+        el("circle", { r: 5, class: "fantasma-anillo", stroke: c.color }),
+        el("path", { d: "M-3 1 l2 -2 M1 -1 l2 -2", class: "fantasma-enlace", fill: "none", stroke: c.color }),
       ]);
       g.append(fg);
-      fantasmas.push({ el: fg, zona: c.zona, comp: f.comp, fam: c.familia });
+      fantasmas.push({ el: fg, f, zona: c.zona, comp: f.comp, fam: c.familia });
     }
     return g;
-  }
-  function aplicarFantasmas() {
-    for (const f of fantasmas) {
-      const vis = estado.escena === "celula" && capaVisible(f.zona) && capaVisible(f.comp) && !estado.off.has(f.fam);
-      if (f.vis !== vis) { f.vis = vis; f.el.style.display = vis ? "" : "none"; }
-    }
   }
 
   // ----- Datos por escena -----
   const posDe = (id) => (estado.escena === "mitocondria" ? cad.pos2 : cad.pos1).get(id) || null;
   const listaEscena = () => (estado.escena === "mitocondria" ? cad.lista.filter((c) => cad.pos2.has(c.id)) : cad.lista);
-  function geo(c, nivel) {
-    const clave = `${c.id}|${nivel}`;
-    let g = cacheGeo.get(clave);
-    if (!g) {
-      g = disposicion(c, nivel, { clave: c.clave });
-      cacheGeo.set(clave, g);
+
+  // Centro en pantalla de una cadena (su area de toque) y vecina visible mas cercana en una direccion
+  const centroDe = (g) => {
+    const r = (g.querySelector(".cad-hit") || g).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  function siguienteCadena(cur, key) {
+    const c0 = centroDe(cur);
+    const horiz = key === "ArrowLeft" || key === "ArrowRight";
+    let mejor = null, mejorS = Infinity;
+    for (const g of grupoNodos.querySelectorAll("g.cad")) {
+      if (g === cur) continue;
+      const c = centroDe(g);
+      const dx = c.x - c0.x, dy = c.y - c0.y;
+      const ok = key === "ArrowRight" ? dx > 1 : key === "ArrowLeft" ? dx < -1 : key === "ArrowDown" ? dy > 1 : dy < -1;
+      if (!ok) continue;
+      const principal = horiz ? Math.abs(dx) : Math.abs(dy), perp = horiz ? Math.abs(dy) : Math.abs(dx);
+      const s = principal + 2 * perp;
+      if (s < mejorS) { mejorS = s; mejor = g; }
     }
-    return g;
+    return mejor;
   }
 
-  // ----- Montaje en #mundo -----
+  // ----- Montaje (capa SVG superpuesta al mapa) -----
   function montar(padre) {
-    const marca = el("marker", { id: "punta-cad", viewBox: "0 0 10 10", refX: "9", refY: "5", markerUnits: "userSpaceOnUse", markerWidth: "4", markerHeight: "4", orient: "auto" }, [
+    const marca = el("marker", { id: "punta-cad", viewBox: "0 0 10 10", refX: "9", refY: "5", markerUnits: "userSpaceOnUse", markerWidth: "5", markerHeight: "5", orient: "auto" }, [
       el("path", { d: "M0,0 L10,5 L0,10 z", class: "punta-cad" }),
     ]);
-    // Punta de las conexiones: userSpaceOnUse con tamano = PUNTA_PX / k (se actualiza en actualizar)
-    marcaRel = el("marker", { id: "punta-rel-cad", viewBox: "0 0 10 10", refX: "10", refY: "5", markerUnits: "userSpaceOnUse", markerWidth: String(PUNTA_PX), markerHeight: String(PUNTA_PX), orient: "auto" }, [
+    const marcaRel = el("marker", { id: "punta-rel-cad", viewBox: "0 0 10 10", refX: "10", refY: "5", markerUnits: "userSpaceOnUse", markerWidth: String(PUNTA_PX), markerHeight: String(PUNTA_PX), orient: "auto" }, [
       el("path", { d: "M0,0 L10,5 L0,10 z", class: "punta punta-rel" }),
     ]);
+    grupoFant = construirFantasmas();
     grupoRel = el("g", { class: "cad-rel" });
     grupoNodos = el("g", { class: "cad-nodos" });
-    grupo = el("g", { class: "capa-cadenas" }, [el("defs", {}, [marca, marcaRel]), construirFantasmas(), grupoRel, grupoNodos]);
-    grupo.addEventListener("pointerdown", (e) => { ultimoPunto = { x: e.clientX, y: e.clientY }; });
+    grupo = el("g", { class: "capa-cadenas" }, [el("defs", {}, [marca, marcaRel]), grupoFant, grupoRel, grupoNodos]);
+    let ultimo = null;
+    grupo.addEventListener("pointerdown", (e) => { ultimo = { x: e.clientX, y: e.clientY }; });
+    // Enter o Espacio sobre una cadena enfocada: la selecciona (abre su ventana)
+    grupo.addEventListener("keydown", (e) => {
+      // Flechas: foco a la cadena visible mas cercana en esa direccion (las flechas sin cadena siguen
+      // desplazando el mapa, por el manejador del lienzo)
+      if (e.key.startsWith("Arrow") && e.target.closest?.("g.cad")) {
+        const sig = siguienteCadena(e.target.closest("g.cad"), e.key);
+        if (sig) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.target.closest("g.cad").setAttribute("tabindex", "-1");
+          sig.setAttribute("tabindex", "0");
+          sig.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const g = e.target.closest?.("g.cad");
+      if (!g) return;
+      e.preventDefault();
+      alSeleccionar(g.dataset.id);
+    });
     grupo.addEventListener("click", (e) => {
       const f = e.target.closest?.("g.fantasma");
-      if (f) { if (!(ultimoPunto && Math.hypot(e.clientX - ultimoPunto.x, e.clientY - ultimoPunto.y) > 6)) alSeleccionar(f.dataset.id); return; }
+      const movio = ultimo && Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) > 6;
+      if (f) { if (!movio) alSeleccionar(f.dataset.id); return; }
       const g = e.target.closest?.("g.cad");
       if (!g || e.target.closest?.("a")) return;
-      if (ultimoPunto && Math.hypot(e.clientX - ultimoPunto.x, e.clientY - ultimoPunto.y) > 6) return;
+      if (movio) return;
       alSeleccionar(g.dataset.id);
     });
     padre.appendChild(grupo);
     return grupo;
   }
 
-  // ----- Pintado por nivel de detalle -----
-  // Niveles y ocultas: resolverNiveles (cadenas-datos.js). Base por empaquetado; expansion solo a hueco libre;
-  // la cadena en foco se expande y oculta a las vecinas que pisa.
-  function caja(c, nivel, p) {
-    const b = geo(c, nivel).caja;
-    return { x0: p.x + b.x0, y0: p.y + b.y0, x1: p.x + b.x1, y1: p.y + b.y1 };
+  // ----- Pintado (camara) -----
+  // Coordenadas de pantalla: px = mundo * k + t. Se redibuja entero en cada cambio de camara; solo se
+  // procesan las cadenas visibles (culling). Los textos se colocan por prioridad (las claves primero).
+  // Nivel de detalle para un zoom k (depende de la seleccion: la cadena seleccionada fija la referencia)
+  function nivelPara(k) {
+    const sel = estado.sel;
+    const selC = sel ? cad.porId.get(sel) : null;
+    const dRef = selC && posDe(sel) ? espaciado(selC) * k : RELACIONES_REF * k;
+    return nivelDominante(dRef);
   }
-  // Rotulo de la vista general: caja de texto (mundo) para descartar los que se pisan
-  function cajaRotulo(c, p) {
-    const G = geo(c, 0);
-    if (!G.titulo) return null;
-    const t = NOMBRE_CORTO[c.id] || acorta(c.nombre, 18);
-    const w = anchoTexto(t, FS[0]) * 1.15;   // ancho real (negrita) frente a la estimacion del empaquetado
-    return { t, x0: p.x + G.titulo.x - w / 2, x1: p.x + G.titulo.x + w / 2, y0: p.y + G.titulo.y - FS[0], y1: p.y + G.titulo.y + 4 };
-  }
-  // Titulos de nivel 0 que caben: los de la clave en orden de prioridad, sin pisar otro rotulo
-  // Las etiquetas de compartimento (rotulos del arte) son reservas: un titulo nunca se dibuja sobre ellas.
-  // Para los titulos se usa el ancho real de la fuente en negrita (mas ancho que la estimacion del empaquetado)
-  const etiquetas = cajasEtiquetas({ sinUbicacion: cad.zonas.has("sin-ubicacion"), factor: 0.66, alto: 1.3 });
-  // Tambien evita los puntos (compuestos) de las cadenas dibujadas: un rotulo no tapa una cadena.
-  function titulosVisibles(lista, k, dibujadas = []) {
-    const ok = new Set();
-    if (!textoVisible(0, k)) return ok;
-    const acept = etiquetas.map((b) => ({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }));
-    const puntos = [];   // compuestos de cada cadena (con su dueno): el rotulo de otra cadena no los puede tapar
-    for (const c of dibujadas) {
+
+  // Zona dibujada alrededor de la pantalla (px): una pantalla a cada lado, y 30 px como minimo. Asi un
+  // paneo corto no obliga a redibujar (el mapa usa la misma medida para saber si una vista queda cubierta).
+  const margenCobertura = (w, h) => Math.max(MARGEN, 0.5 * Math.max(w, h));
+
+  function actualizar(v, w, h) {
+    const k = v.k, tx = v.tx, ty = v.ty;
+    estado.k = k; estado.tx = tx; estado.ty = ty; estado.w = w; estado.h = h;
+    if (!grupo) return;
+    overlay.style.transform = "";
+    // Foco de teclado sobre una cadena: se conserva al redibujar (el elemento se recrea)
+    const enfocada = document.activeElement?.closest?.("g.cad")?.dataset.id || null;
+    const sel = estado.sel;
+    const nivelRef = nivelPara(k);
+    estado.lod = nivelRef;
+    estado.tier = nivelRef;
+    estado.nivel = TIERS[nivelRef] ? TIERS[nivelRef].nombre : "";
+    const mc = margenCobertura(w, h);   // culling: la zona cubierta (ver margenCobertura)
+
+    // 1) Cadenas visibles y su geometria en pantalla
+    const vis = [];
+    for (const c of listaEscena()) {
+      if (estado.off.has(c.familia) || !capaVisible(c.zona)) continue;
       const p = posDe(c.id);
       if (!p) continue;
-      for (const q of geo(c, 0).nodos) puntos.push({ id: c.id, x0: p.x + q.x - 4, x1: p.x + q.x + 4, y0: p.y + q.y - 4, y1: p.y + q.y + 4 });
+      const G = geometriaCadena(c);
+      // Caja de la cadena: su ranura (o el ancho repartido en la fila, p.w) centrada en su posicion
+      const hw = (p.w ?? G.W) / 2, hh = G.H / 2;
+      const x0 = (p.x - hw) * k + tx, x1 = (p.x + hw) * k + tx;
+      const y0 = (p.y - hh) * k + ty, y1 = (p.y + hh) * k + ty;
+      if (x1 < -mc || x0 > w + mc || y1 < -mc || y0 > h + mc) continue;
+      const d = espaciado(c) * k;
+      const a = bandasDetalle(d);
+      // Las estructuras y cofactores no desaparecen al llegar al nivel 8 (se suman las insignias y el enlace)
+      a[7] = Math.max(a[7], a[8]);
+      const pts = G.nodos.map((q) => ({ x: (p.x + q.x) * k + tx, y: (p.y + q.y) * k + ty }));
+      vis.push({ c, p, G, d, a, pts, sel: c.id === sel, caja: { x0, y0, x1, y1 }, cx: p.x * k + tx, cy: p.y * k + ty, grupo: null, items: [], dirs: [] });
     }
-    for (const c of lista) {
-      if (!c.clave) continue;
-      const r = cajaRotulo(c, posDe(c.id));
-      if (!r) continue;
-      const cruza = (b) => r.x0 < b.x1 + 3 && b.x0 < r.x1 + 3 && r.y0 < b.y1 + 3 && b.y0 < r.y1 + 3;
-      if (acept.some(cruza) || puntos.some((b) => b.id !== c.id && cruza(b))) continue;
-      acept.push(r);
-      ok.add(c.id);
-    }
-    return ok;
-  }
 
-  // Zona local de un rotulo de texto (anclaje SVG: start, middle o end) a partir de su linea base
-  function zonaTexto(x, y, t, fs, anclaje = "middle") {
-    const w = anchoTexto(t, fs);
-    const x0 = anclaje === "middle" ? x - w / 2 : anclaje === "end" ? x - w : x;
-    return { x0, x1: x0 + w, y0: y - fs * 0.85, y1: y + fs * 0.25 };
-  }
-  // Rotulo con su zona de toque: el texto y, encima, un rectangulo transparente de >= 24 px (44 tactil)
-  // centrado en la zona. Se recorta al lienzo visible: lo que queda fuera del borde no responde.
-  // origen: traslacion del grupo (coordenadas locales -> mundo); k: escala de la camara.
-  function conPista(nodo, zona, datos, origen, k) {
-    const minW = toquePx() / k;
-    const cx = (zona.x0 + zona.x1) / 2 + origen.x, cy = (zona.y0 + zona.y1) / 2 + origen.y;
-    const hw = Math.max(zona.x1 - zona.x0, minW) / 2, hh = Math.max(zona.y1 - zona.y0, minW) / 2;
-    let a = cx - hw, b = cx + hw, c = cy - hh, d = cy + hh;
-    const v = estado.vis;
-    if (v) { a = Math.max(a, v.x0); b = Math.min(b, v.x1); c = Math.max(c, v.y0); d = Math.min(d, v.y1); }
-    if (b <= a || d <= c) return [nodo];
-    return [nodo, el("rect", { x: a - origen.x, y: c - origen.y, width: b - a, height: d - c, class: "tip-hit", ...datos })];
-  }
-
-  function dibujarCadena(c, nivel, p, k, conTitulo = true, esFoco = false) {
-    const G = geo(c, nivel);
-    const col = c.color;
-    const sel = estado.sel === c.id;
-    const datosRuta = datosTip(c.nombre, subRuta(c));
-    const g = el("g", {
-      class: `cad cad-n${nivel}${sel ? " sel" : ""}${c.clave ? " clave" : ""}`,
-      "data-id": c.id, "data-familia": c.familia, "data-lod": nivel,
-      transform: `translate(${p.x} ${p.y})`,
-      role: "group", "aria-label": `${c.nombre}: ${c.n} compuestos, ${c.pasos} pasos, ${c.enzimas} enzimas. Doble clic para acercarse`,
-    }, [el("title", { text: `${c.nombre} · ${c.n} compuestos, ${c.pasos} pasos` })]);
-    // Area de toque minima de 44 px en pantalla (tambien en el movil con la escena entera)
-    const bc = G.caja;
-    const minW = 44 / k;
-    const hw = Math.max(bc.x1 - bc.x0, minW), hh = Math.max(bc.y1 - bc.y0, minW);
-    const hx = (bc.x0 + bc.x1) / 2, hy = (bc.y0 + bc.y1) / 2;
-    g.append(el("rect", { x: hx - hw / 2, y: hy - hh / 2, width: hw, height: hh, class: "cad-hit" }));
-    if (esFoco && nivel >= 2) {
-      // Fondo opaco detras de la cadena en foco (sin el, las vecinas se leen a traves del texto)
-      g.append(el("rect", { x: G.caja.x0 - 5, y: G.caja.y0 - 5, width: G.caja.x1 - G.caja.x0 + 10, height: G.caja.y1 - G.caja.y0 + 10, rx: "8", class: "cad-panel", stroke: col }));
+    // 2) Obstaculos: puntos de los nodos y rotulos de compartimento
+    const rej = rejilla();
+    for (const b of etiquetasMundo) rej.add({ x0: b.x0 * k + tx, x1: b.x1 * k + tx, y0: b.y0 * k + ty, y1: b.y1 * k + ty, kind: "e", id: "" });
+    const rPunto = (d) => Math.max(2, Math.min(4.5, d * 0.25));
+    for (const e of vis) {
+      const r = rPunto(e.d);
+      for (const q of e.pts) rej.add({ x0: q.x - r - 1, x1: q.x + r + 1, y0: q.y - r - 1, y1: q.y + r + 1, kind: "p", id: e.c.id });
     }
-    if (nivel === 0) {
-      g.append(el("path", { d: G.nodos.map((q, i) => `${i ? "L" : "M"}${q.x} ${q.y}`).join(""), class: "cad-linea", fill: "none", stroke: col, "stroke-width": "2.2" }));
-      g.append(...G.nodos.map((q) => el("circle", { cx: q.x, cy: q.y, r: "3.4", class: "cad-punto", fill: col })));
-      if (conTitulo && c.clave && G.titulo && textoVisible(0, k)) {
-        const t = NOMBRE_CORTO[c.id] || acorta(c.nombre, 18);
-        const tx = el("text", { x: G.titulo.x, y: G.titulo.y, "font-size": FS[0], "text-anchor": "middle", class: "cad-etq", text: t, ...datosRuta });
-        g.append(...conPista(tx, zonaTexto(G.titulo.x, G.titulo.y, t, FS[0]), datosRuta, p, k));
-      }
-    } else if (nivel === 1) {
-      if (G.titulo && textoVisible(1, k)) {
-        const tx = el("text", { x: G.titulo.x, y: G.titulo.y, "font-size": FS[1], "text-anchor": "middle", class: "cad-tit", fill: col, text: G.titulo.t, ...datosRuta });
-        g.append(...conPista(tx, zonaTexto(G.titulo.x, G.titulo.y, G.titulo.t, FS[1]), datosRuta, p, k));
-      }
-      g.append(...G.flechas.map((f) => el("line", { x1: f.x1, y1: f.y1, x2: f.x2, y2: f.y2, class: "cad-flecha", "marker-end": "url(#punta-cad)" })));
-      g.append(...G.nodos.map((q) => el("circle", { cx: q.x, cy: q.y, r: "3", class: "cad-punto", fill: col })));
-    } else if (nivel === 2) {
-      if (G.titulo && textoVisible(2, k)) {
-        const tx = el("text", { x: G.titulo.x, y: G.titulo.y, "font-size": FS[2], "font-weight": "700", "text-anchor": "start", class: "cad-tit", fill: col, text: G.titulo.t, ...datosRuta });
-        g.append(...conPista(tx, zonaTexto(G.titulo.x, G.titulo.y, G.titulo.t, FS[2], "start"), datosRuta, p, k));
-      }
-      g.append(...G.flechas.map((f) => el("line", { x1: f.x1, y1: f.y1, x2: f.x2, y2: f.y2, class: "cad-flecha", "marker-end": "url(#punta-cad)" })));
-      for (const q of G.nodos) {
-        // Compuesto completo (el rotulo de la pastilla lo abrevia); miniatura si es esencial
-        const nd = c.nodos[q.i] || {};
-        const dp = datosTip(nd.full || nd.nombre, q.i === 0 ? `Sustrato de ${c.nombre}` : `Producto del paso ${q.i}`, nd.full || nd.nombre);
-        g.append(el("rect", { x: q.x, y: q.y, width: q.w, height: q.h, rx: "3", class: "cad-pastilla", stroke: col, ...dp }));
-        const tx = el("text", { x: q.x + q.w / 2, y: q.y + q.h / 2 + 2.2, "font-size": FS[2], "text-anchor": "middle", class: "cad-txt", text: q.t, ...dp });
-        g.append(...conPista(tx, { x0: q.x, y0: q.y, x1: q.x + q.w, y1: q.y + q.h }, dp, p, k));
-      }
-      // Cofactores: junto a la flecha, en hueco libre (nunca sobre una pastilla de paso)
-      for (const f of G.flechas) if (f.chips.length) {
-        const raw = c.flechas[f.i] || {};
-        const ch = chipNivel2(f);
-        const dc = datosTip(raw.cof || f.chips.join(" · "), `Cofactores del paso ${raw.paso ?? f.i + 1}`);
-        const tx = el("text", { x: ch.x, y: ch.y, "font-size": FS[2], "text-anchor": ch.anchor, class: "cad-chip", text: ch.t, ...dc });
-        g.append(...conPista(tx, zonaTexto(ch.x, ch.y, ch.t, FS[2], ch.anchor), dc, p, k));
-      }
-    } else {
-      // Nivel 3: titulo, tarjetas (imagen en la capa HTML o nombre), enzimas sobre flechas.
-      // El titulo se recorta para que quepan las insignias y el enlace dentro del panel
-      const enlaceT = ENLACE3;
-      // El titulo cabe en el ancho visible a esta escala (en pantallas estrechas no se corta por ambos lados)
-      const tituloNivel3 = filaNivel3(c, G, (G.titulo ? G.titulo.x : 0) + (0.92 * estado.w) / k).t;
-      if (G.titulo && TIT3 * k >= 11.5) {
-        const tx = el("text", { x: G.titulo.x, y: G.titulo.y, "font-size": TIT3, "text-anchor": "start", class: "cad-tit", fill: col, text: tituloNivel3, ...datosRuta });
-        g.append(...conPista(tx, zonaTexto(G.titulo.x, G.titulo.y, tituloNivel3, TIT3, "start"), datosRuta, p, k));
-      }
-      const lado = TARJETA.lado;
-      for (const q of G.nodos) {
-        const nd = c.nodos[q.i] || {};
-        // La tarjeta y su nombre llevan el nombre completo (la imagen queda encima sin capturar el puntero)
-        const dn = datosTip(nd.full || nd.nombre, q.i === 0 ? `Sustrato de ${c.nombre}` : `Producto del paso ${q.i}`, nd.full || nd.nombre);
-        g.append(el("rect", { x: q.x, y: q.y, width: lado, height: lado, rx: "4", class: "cad-carta", stroke: col, ...dn }));
-        if (!imagenDe(nd.base, quimica, manifiesto)) {
-          // Sin imagen de estructura: loseta con el nombre y un glifo generico de cadena carbonada (no una caja vacia)
-          partir(q.t, 11).forEach((t, j) => g.append(el("text", { x: q.x + lado / 2, y: q.y + 10 + j * 7, "font-size": FS[3], "text-anchor": "middle", class: "cad-txt cad-losa", text: t, ...dn })));
-          const yb = q.y + lado - 10, pts = [];
-          for (let j = 0; j <= 5; j++) pts.push(`${(q.x + 7 + j * (lado - 14) / 5).toFixed(1)},${(j % 2 ? yb - 6 : yb).toFixed(1)}`);
-          g.append(el("polyline", { points: pts.join(" "), class: "cad-glifo", fill: "none", stroke: col }));
-        } else {
-          const lineas = partir(q.t, 13);
-          lineas.forEach((t, j) => g.append(el("text", { x: q.x + lado / 2, y: q.y + lado + 7 + j * 6.4, "font-size": FS[3], "text-anchor": "middle", class: "cad-txt", text: t, ...dn })));
+
+    // 3) Elementos por nivel de detalle (cada uno con su alfa). Los textos se colocan despues, por prioridad.
+    const nuevoItem = (e, pr, box, els) => e.items.push({ pr, box, els, e });
+    const marcasPuestas = [];
+    for (const e of vis) {
+      const { c, a, pts, G, d } = e;
+      const col = c.color;
+      const r = rPunto(d);
+      // Base: lineas y puntos de los compuestos (desde el nivel 1)
+      const baseOp = Math.max(0, 1 - a[0]);
+      if (baseOp > ALFA_MIN) {
+        const lineasSinPunta = [];
+        for (const f of G.flechas) {
+          const A = { x: (e.p.x + f.x1) * k + tx, y: (e.p.y + f.y1) * k + ty };
+          const B = { x: (e.p.x + f.x2) * k + tx, y: (e.p.y + f.y2) * k + ty };
+          if (f.salto) {
+            // Paso que cambia de fila: tramo vertical, horizontal por el hueco entre filas, vertical de entrada
+            const my = (A.y + B.y) / 2;
+            e.dirs.push(el("path", { d: trazoRedondeado([A, { x: A.x, y: my }, { x: B.x, y: my }, B], 3), class: "cad-flecha", fill: "none", "marker-end": d >= 24 ? "url(#punta-cad)" : null, opacity: baseOp }));
+          } else if (d >= 24) {
+            e.dirs.push(el("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "cad-flecha", "marker-end": "url(#punta-cad)", opacity: baseOp }));
+          } else {
+            lineasSinPunta.push(`M${A.x} ${A.y}L${B.x} ${B.y}`);
+          }
         }
+        // Con espaciado pequeno (sin puntas) las flechas y los puntos de una cadena son una sola ruta cada uno:
+        // muchos menos elementos DOM que recrear y pintar (vista general: ~1000 circulos y lineas)
+        if (lineasSinPunta.length) e.dirs.push(el("path", { d: lineasSinPunta.join(""), class: "cad-flecha", fill: "none", opacity: baseOp }));
+        if (pts.length) e.dirs.push(el("path", { d: pts.map((q) => `M${q.x - r} ${q.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join(""), class: "cad-punto", fill: col, opacity: baseOp }));
       }
-      for (const f of G.flechas) {
-        const raw = c.flechas[f.i] || {};
-        const mx = (f.x1 + f.x2) / 2;
-        if (f.salto) {
-          g.append(el("path", { d: `M${f.x1} ${f.y1} L${f.x2} ${f.y2}`, class: "cad-flecha", fill: "none", "marker-end": "url(#punta-cad)" }));
-        } else {
-          g.append(el("line", { x1: f.x1, y1: f.y1, x2: f.x2, y2: f.y2, class: "cad-flecha", "marker-end": "url(#punta-cad)" }));
-        }
-        // Enzima: nombre completo (paso.enzima), paso y cofactores en la linea secundaria
-        const de = datosTip(f.e || "", `Paso ${raw.paso ?? f.i + 1} de ${c.pasos}${raw.cof ? ` · Cofactores: ${raw.cof}` : ""}`);
-        if (f.e && !f.salto) {
-          const t = acortaEnz(f.e), ty = f.y1 - TARJETA.lado / 2 - 4;
-          const tx = el("text", { x: mx, y: ty, "font-size": FS[3], "text-anchor": "middle", class: "cad-enz", text: t, ...de });
-          g.append(...conPista(tx, zonaTexto(mx, ty, t, FS[3]), de, p, k));
-        }
-        // Flecha que salta de fila: la enzima va a mitad del trazo, sobre el hueco entre filas
-        if (f.e && f.salto) {
-          const t = acortaEnz(f.e), ty = (f.y1 + f.y2) / 2;
-          const tx = el("text", { x: mx + 4, y: ty, "font-size": FS[3], "text-anchor": "start", class: "cad-enz", text: t, ...de });
-          g.append(...conPista(tx, zonaTexto(mx + 4, ty, t, FS[3], "start"), de, p, k));
-        }
-        if (f.chips.length && !f.salto) {
-          const t = f.chips.join(" · "), dc = datosTip(raw.cof || t, `Cofactores del paso ${raw.paso ?? f.i + 1}`);
-          const tx = el("text", { x: mx, y: f.y1 + 12, "font-size": FS[3], "text-anchor": "middle", class: "cad-chip", text: t, ...dc });
-          g.append(...conPista(tx, zonaTexto(mx, f.y1 + 12, t, FS[3]), dc, p, k));
-        }
+      // Nivel 0: marca de la cadena (un punto de su color de familia en el centro de la caja)
+      // (una marca se omite si pisaria la de otra cadena: a escala de vista general las cajas quedan muy juntas)
+      if (a[0] > ALFA_MIN && !marcasPuestas.some((m) => Math.hypot(m.x - e.cx, m.y - e.cy) < 6)) {
+        marcasPuestas.push({ x: e.cx, y: e.cy });
+        e.dirs.push(el("circle", { cx: e.cx, cy: e.cy, r: 2.5, class: "cad-marca", fill: col, opacity: a[0] }));
       }
-      // Insignias de regulacion y enlace a la pagina de la ruta (en la fila del titulo)
-      let x = G.titulo.x + anchoTexto(tituloNivel3, TIT3) + 8;
-      const reg = c.regulacion;
-      if (reg.activa.length) { g.append(el("text", { x: x + 3, y: G.titulo.y, "font-size": TIT3, "text-anchor": "middle", class: "cad-reg-act", text: "+", title: "Regulación activadora" })); x += 10; }
-      if (reg.inhibe.length) { g.append(el("text", { x: x + 3, y: G.titulo.y, "font-size": TIT3, "text-anchor": "middle", class: "cad-reg-inh", text: "−", title: "Regulación inhibidora" })); x += 10; }
-      const enlace = el("a", { href: `index.html#ruta=${encodeURIComponent(c.id)}`, class: "cad-enlace" }, [
-        el("text", { x: x + 4, y: G.titulo.y, "font-size": TIT3, "text-anchor": "start", text: enlaceT }),
-      ]);
-      g.append(enlace);
-    }
-    return g;
-  }
-
-  function acortaEnz(t) {
-    const s = String(t);
-    return s.length > 14 ? `${s.slice(0, 13).trimEnd()}…` : s;
-  }
-
-  // Parte un nombre en hasta dos lineas de `max` caracteres.
-  function partir(t, max) {
-    const s = String(t);
-    if (s.length <= max) return [s];
-    const corte = s.lastIndexOf(" ", max);
-    const a = corte > 3 ? s.slice(0, corte) : s.slice(0, max);
-    const resto = s.slice(a.length).trim();
-    return [a, resto.length > max ? `${resto.slice(0, max - 1)}…` : resto];
-  }
-
-  // ----- Actualizacion (camara) -----
-  // v: { k, tx, ty } de la vista; w, h: tamano del lienzo en px.
-  // En reposo solo se dibujan las conexiones principales; al seleccionar una cadena, las suyas.
-  // Las pastillas de metabolito solo aparecen en nivel 2+ y cerca del centro (<= 200 px), o en la cadena en foco.
-  const RADIO_PASTILLA = 200;
-  function actualizar(v, w, h) {
-    estado.k = v.k;
-    estado.w = w;
-    estado.h = h;
-    estado.tx = v.tx;
-    estado.ty = v.ty;
-    const nivel = lod(v.k);
-    estado.lod = nivel;
-    if (!grupo) return;
-    overlay.style.transform = `matrix(${v.k}, 0, 0, ${v.k}, ${v.tx}, ${v.ty})`;  // CSS: separadores con coma
-    // Modo interaccion (rueda, pinza, arrastre): solo se mueve el grupo (transform de #mundo); el dibujo
-    // completo se hace al asentarse la camara (setGesto(false)).
-    if (estado.gesto) { estado.pendiente = true; return; }
-    const m = MARGEN / v.k;
-    const vx0 = -v.tx / v.k - m, vy0 = -v.ty / v.k - m;
-    const vx1 = (w - v.tx) / v.k + m, vy1 = (h - v.ty) / v.k + m;
-    // Lienzo visible en mundo (sin margen): las zonas de toque se recortan a el
-    estado.vis = { x0: -v.tx / v.k, y0: -v.ty / v.k, x1: (w - v.tx) / v.k, y1: (h - v.ty) / v.k };
-    const visibles = [];
-    aplicarFantasmas();
-    for (const c of listaEscena()) {
-      if (estado.off.has(c.familia)) continue;
-      if (!capaVisible(c.zona)) continue;
-      const p = posDe(c.id);
-      if (!p) continue;   // sin hueco en el empaquetado: no se dibuja (la prueba de colocacion lo exige en 0)
-      const b = geo(c, nivel).caja;
-      if (p.x + b.x1 < vx0 || p.x + b.x0 > vx1 || p.y + b.y1 < vy0 || p.y + b.y0 > vy1) continue;
-      visibles.push(c);
-    }
-    const sel = estado.sel;
-    // Foco: la cadena seleccionada o, en nivel 2+, la que contiene el centro de la vista (lupa)
-    let foco = sel;
-    if (!foco && nivel >= 2) {
-      const cxW = (w / 2 - v.tx) / v.k, cyW = (h / 2 - v.ty) / v.k;
-      // La que contiene el centro y cuyo centro queda mas cerca de el
-      let mejor = null, md = Infinity;
-      for (const c of visibles) {
-        const b = caja(c, nivel, posDe(c.id));
-        if (!(b.x0 <= cxW && cxW <= b.x1 && b.y0 <= cyW && cyW <= b.y1)) continue;
-        const d = Math.hypot((b.x0 + b.x1) / 2 - cxW, (b.y0 + b.y1) / 2 - cyW);
-        if (d < md) { md = d; mejor = c; }
+      // Nivel 2: numero de pasos de la cadena, bajo la caja
+      if (a[2] > ALFA_MIN) {
+        const t = `${c.pasos} ${c.pasos === 1 ? "paso" : "pasos"}`;
+        const y = e.caja.y1 + 13, x = e.cx, wT = anchoTexto(t, FS);
+        nuevoItem(e, 2, { x0: x - wT / 2, x1: x + wT / 2, y0: y - FS, y1: y + 3 }, [el("text", { x, y, "font-size": FS, "text-anchor": "middle", class: "cad-etq-pasos", text: t, opacity: a[2] })]);
       }
-      foco = mejor ? mejor.id : null;
-    }
-    const { niveles, ocultas } = resolverNiveles(visibles.map((c) => ({
-      id: c.id, sel: c.id === foco, clave: c.clave, cajaDe: (n) => caja(c, n, posDe(c.id)),
-    })), nivel);
-    const dibujadas = visibles.filter((c) => !ocultas.has(c.id));
-    const ids = new Set(dibujadas.map((c) => c.id));
-    const enFoco = dibujadas.filter((c) => c.id === foco);
-    const resto = dibujadas.filter((c) => c.id !== foco);
-    const titulos = titulosVisibles(dibujadas.filter((c) => niveles.get(c.id) === 0).sort((a, b) => (a.id < b.id ? -1 : 1)), v.k, dibujadas.filter((c) => niveles.get(c.id) === 0));
-    const nodos = [...resto, ...enFoco].map((c) => dibujarCadena(c, niveles.get(c.id), posDe(c.id), v.k, titulos.has(c.id), c.id === foco));
-    // Obstaculos de las pastillas de metabolito: rotulos y pastillas de paso de las cadenas dibujadas
-    // (y las etiquetas de compartimento: una pastilla de metabolito no las tapa)
-    const obst = etiquetas.map((b) => ({ ...b }));
-    for (const c of dibujadas) obst.push(...obstaculosDe(c, niveles.get(c.id), posDe(c.id), c.id === foco));
-    // Conexiones entre cadenas (relaciones de data/relaciones.json); punto de union = compuesto si coincide
-    marcaRel.setAttribute("markerWidth", String(PUNTA_PX / v.k));
-    marcaRel.setAttribute("markerHeight", String(PUNTA_PX / v.k));
-    const cw = w / 2, ch = h / 2;
-    const rels = [];
-    for (const r of cad.relaciones) {
-      if (!ids.has(r.de) || !ids.has(r.a)) continue;
-      const hi = !!sel && (r.de === sel || r.a === sel);
-      if (!hi && !esPrincipal(r.de, r.a)) continue;
-      const A = cad.porId.get(r.de), B = cad.porId.get(r.a);
-      const pa = puntoUnion(A, posDe(r.de), r.metabolito, nivel);
-      const pb = puntoUnion(B, posDe(r.a), r.metabolito, nivel);
-      if (Math.max(pa.x, pb.x) < vx0 || Math.min(pa.x, pb.x) > vx1 || Math.max(pa.y, pb.y) < vy0 || Math.min(pa.y, pb.y) > vy1) continue;
-      const d = `M${pa.x} ${pa.y} L${pb.x} ${pb.y}`;
-      const trazo = el("path", { d, class: `rel${hi ? " hi" : ""}`, fill: "none", "marker-end": "url(#punta-rel-cad)", "vector-effect": "non-scaling-stroke", "data-de": r.de, "data-a": r.a });
-      rels.push(trazo);
-      const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
-      const cerca = Math.hypot(mx * v.k + v.tx - cw, my * v.k + v.ty - ch) <= RADIO_PASTILLA;
-      if (textoVisible(1, v.k) && (hi || (nivel >= 2 && cerca))) {
-        const t = pastillaTexto(r.metabolito);
-        const tw = anchoTexto(t, FS[1]) + 6;
-        // Pastilla en hueco libre a lo largo de la conexion; si no cabe, no se dibuja (sin tapar rotulos)
-        const sitio = ubicarPastilla(pa, pb, tw, 12, obst);
-        if (sitio) {
-          obst.push(sitio.r);
-          const dr = datosTip(r.metabolito || t, A && B ? `${A.nombre} → ${B.nombre}` : "");
-          const tx = el("text", { x: sitio.cx, y: sitio.cy + 3, "font-size": FS[1], "text-anchor": "middle", class: "rel-pill-txt", text: t, ...dr });
-          rels.push(el("g", { class: `rel-pastilla${hi ? " hi" : ""}`, "data-de": r.de, "data-a": r.a, "data-metabolito": r.metabolito }, [
-            el("rect", { x: sitio.cx - tw / 2, y: sitio.cy - 6, width: tw, height: 12, rx: "6", class: "rel-pill-caja" }),
-            ...conPista(tx, { x0: sitio.cx - tw / 2, x1: sitio.cx + tw / 2, y0: sitio.cy - 6, y1: sitio.cy + 6 }, dr, { x: 0, y: 0 }, v.k),
-          ]));
-        }
+      // Niveles 3-4: titulo sobre la caja (las claves primero). Persiste en los niveles de detalle mayores
+      // (el detalle no baja al acercarse): el nombre de la cadena no desaparece al llegar al nivel 6
+      const aTit = Math.max(c.clave ? a[3] : 0, a[4], a[5], a[6], a[7], a[8]);
+      const fs = Math.max(FS, Math.min(FS_TIT_MAX, FS + 2 * Math.log2(Math.max(1, k))));
+      // El titulo no puede salirse de la franja de su cadena (su caja en pantalla): se recorta con puntos
+      // suspensivos (el globo muestra el nombre completo) o se omite si no cabe al menos 4 caracteres.
+      e.tit = aTit > ALFA_MIN ? ajustaTitulo(G.titulo.t, fs, e.caja.x1 - e.caja.x0) : null;
+      if (e.tit) {
+        const t = e.tit;
+        const y = e.caja.y0 + fs * 0.95, x = e.cx;
+        const wT = anchoTexto(t, fs) * 1.08;
+        const box = { x0: x - wT / 2, x1: x + wT / 2, y0: y - fs, y1: y + fs * 0.25 };
+        e.tituloBox = box;
+        nuevoItem(e, c.clave ? 0 : 3, box, [el("text", { x, y, "font-size": fs, "text-anchor": "middle", class: "cad-tit", fill: col, text: t, opacity: aTit, ...datosRuta(c) })]);
+      }
+      // Nivel 5: pastillas cortas (o el numero de paso si no cabe el nombre)
+      if (a[5] > ALFA_MIN) {
+        G.nodos.forEach((q, i) => {
+          const pt = pts[i];
+          const pw = Math.min(d * 0.84, 190), ph = 16;
+          const nd = c.nodos[i] || {};
+          const maxC = Math.floor((pw - 8) / 6.2);
+          const t = maxC >= 4 ? recorta(nd.nombre, maxC) : String(i + 1);
+          const box = { x0: pt.x - pw / 2, x1: pt.x + pw / 2, y0: pt.y - ph / 2, y1: pt.y + ph / 2 };
+          const dn = datosTip(nd.full || nd.nombre, i === 0 ? `Sustrato de ${c.nombre}` : `Producto del paso ${i}`, nd.full || nd.nombre);
+          nuevoItem(e, 1, box, [
+            el("rect", { x: box.x0, y: box.y0, width: pw, height: ph, rx: ph / 2, class: "cad-pastilla", stroke: col, opacity: a[5] }),
+            el("text", { x: pt.x, y: pt.y + 4, "font-size": FS, "text-anchor": "middle", class: "cad-txt", text: t, opacity: a[5], ...dn }),
+          ]);
+        });
+      }
+      // Niveles 6-8: nombre completo bajo cada compuesto y enzima sobre cada flecha. Persisten al acercarse
+      // (el detalle no baja): en los niveles 7-8 el nombre va bajo la estructura. Cada texto cabe en su
+      // hueco (la distancia entre compuestos en pantalla, d): sin solapes entre nombres ni entre enzimas.
+      const hasta = Math.max(a[6], a[7], a[8]);
+      if (hasta > ALFA_MIN) {
+        const sz = Math.max(30, Math.min(110, 0.62 * d));
+        const bajo = Math.max(13, Math.round(sz / 2 + 9));   // la estructura (si la hay) ocupa hasta sz/2 bajo el nodo
+        const anchoMax = Math.max(4, Math.floor((d - 6) / (CW_TIT * FS)));
+        G.nodos.forEach((q, i) => {
+          const pt = pts[i];
+          partir(c.nodos[i]?.nombre || q.t, anchoMax).forEach((t, j) => {
+            const y = pt.y + bajo + j * LINEA, wT = anchoTexto(t, FS);
+            nuevoItem(e, 2, { x0: pt.x - wT / 2, x1: pt.x + wT / 2, y0: y - FS * 0.8, y1: y + 2.5 }, [el("text", { x: pt.x, y, "font-size": FS, "text-anchor": "middle", class: "cad-txt", text: t, opacity: hasta })]);
+          });
+        });
+        // Enzima sobre cada flecha, tambien en los pasos que cambian de fila (tramo entre filas): el texto
+        // ocupa el tramo entre sus dos compuestos (d px de ancho) y se parte en dos lineas si hace falta
+        G.flechas.forEach((f) => {
+          if (!f.e) return;
+          const A = pts[f.i], B = pts[f.i + 1];
+          const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+          const ancho = f.salto ? Math.abs(B.x - A.x) : d;
+          const cabe = Math.max(4, Math.floor((ancho - 6) / (CW_TIT * FS)));
+          const lineas = partir(f.e, cabe).slice(0, 2);
+          // Desde el nivel 7 las estructuras cubren los nodos (HTML sobre el SVG): el rotulo va encima de ellas
+          const yRef = a[7] > ALFA_MIN ? Math.min(A.y, B.y) - sz / 2 - 6 : my - 7;
+          lineas.forEach((t, j) => {
+            const y = yRef - (lineas.length - 1 - j) * LINEA, wT = anchoTexto(t, FS);
+            nuevoItem(e, 2, { x0: mx - wT / 2, x1: mx + wT / 2, y0: y - FS * 0.8, y1: y + 2.5 }, [el("text", { x: mx, y, "font-size": FS, "text-anchor": "middle", class: "cad-enz", text: t, opacity: hasta, ...datosEnz(c, f) })]);
+          });
+        });
+      }
+      // Nivel 7: cofactores junto a cada flecha (la estructura va en la capa HTML)
+      if (a[7] > ALFA_MIN) {
+        G.flechas.forEach((f) => {
+          if (!f.chips.length) return;
+          const A = pts[f.i], B = pts[f.i + 1];
+          const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 + 14;
+          const t = f.chips.join(" · "), wT = anchoTexto(t, FS);
+          nuevoItem(e, 2, { x0: mx - wT / 2, x1: mx + wT / 2, y0: my - FS, y1: my + 3 }, [el("text", { x: mx, y: my, "font-size": FS, "text-anchor": "middle", class: "cad-chip", text: t, opacity: a[7] })]);
+        });
+      }
+      // Nivel 8: insignias de regulacion en la fila del titulo y enlace a la pagina de la ruta
+      if (a[8] > ALFA_MIN) {
+        const reg = c.regulacion;
+        // Justo a la derecha de la caja del titulo (la misma medida que su rectangulo de colision)
+        let x = e.cx + (e.tit ? (anchoTexto(e.tit, fs) * 1.08) / 2 : 0) + 6;
+        const y = e.caja.y0 + fs * 0.95;
+        if (reg.activa.length) { nuevoItem(e, 0, { x0: x - 4, x1: x + 8, y0: y - fs, y1: y + 3 }, [el("text", { x: x + 2, y, "font-size": fs, "text-anchor": "middle", class: "cad-reg-act", text: "+", title: "Regulación activadora", opacity: a[8] })]); x += 16; }
+        if (reg.inhibe.length) { nuevoItem(e, 0, { x0: x - 4, x1: x + 8, y0: y - fs, y1: y + 3 }, [el("text", { x: x + 2, y, "font-size": fs, "text-anchor": "middle", class: "cad-reg-inh", text: "−", title: "Regulación inhibidora", opacity: a[8] })]); }
+        const enl = "Ver ruta completa ↗", yb = e.caja.y1 + 26, wE = anchoTexto(enl, FS);
+        const link = el("a", { href: `index.html#ruta=${encodeURIComponent(c.id)}`, class: "cad-enlace" }, [el("text", { x: e.cx, y: yb, "font-size": FS, "text-anchor": "middle", text: enl, opacity: a[8] })]);
+        nuevoItem(e, 1, { x0: e.cx - wE / 2, x1: e.cx + wE / 2, y0: yb - FS, y1: yb + 3 }, [link]);
       }
     }
-    grupoRel.replaceChildren(...rels);
-    grupoNodos.replaceChildren(...nodos);
-    grupo.classList.toggle("con-sel", !!sel);
-    estado.visibles = dibujadas.length;
-    estado.rels = rels.length;
-    pintarImagenes(dibujadas, niveles);
-  }
 
-  function pastillaTexto(t) {
-    const s = String(t || "");
-    return s.length > 16 ? `${s.slice(0, 15).trimEnd()}…` : s;
-  }
-
-  // Cajas (mundo) que una cadena ocupa con sus rotulos: en nivel 2, pastillas, titulo y cofactores; en el resto, su caja
-  function obstaculosDe(c, nivel, p, esFoco) {
-    if (nivel !== 2) return [caja(c, nivel, p)];
-    if (esFoco) { const b = caja(c, nivel, p); return [{ x0: b.x0 - 5, y0: b.y0 - 5, x1: b.x1 + 5, y1: b.y1 + 5 }]; }
-    const G = geo(c, nivel);
-    const out = G.nodos.map((q) => ({ x0: p.x + q.x, y0: p.y + q.y, x1: p.x + q.x + q.w, y1: p.y + q.y + q.h }));
-    if (G.titulo) {
-      const z = zonaTexto(G.titulo.x, G.titulo.y, G.titulo.t, FS[2], "start");
-      out.push({ x0: p.x + z.x0, x1: p.x + z.x1, y0: p.y + z.y0, y1: p.y + z.y1 });
-    }
-    for (const f of G.flechas) if (f.chips.length) {
-      const ch = chipNivel2(f);
-      const z = zonaTexto(ch.x, ch.y, ch.t, FS[2], ch.anchor);
-      out.push({ x0: p.x + z.x0, x1: p.x + z.x1, y0: p.y + z.y0, y1: p.y + z.y1 });
-    }
-    return out;
-  }
-
-  // Pastilla de metabolito (w x h): el primer hueco libre a lo largo de su conexion (centro, luego hacia los
-  // extremos, luego desplazada a un lado) que no pisa ningun rotulo ni pastilla. null si no hay hueco.
-  function ubicarPastilla(pa, pb, w, h, obst) {
-    const dx = pb.x - pa.x, dy = pb.y - pa.y, L = Math.hypot(dx, dy) || 1;
-    const nx = -dy / L, ny = dx / L;
-    for (const t of TS_PASTILLA) for (const d of DS_PASTILLA) {
-      const cx = pa.x + dx * t + nx * d, cy = pa.y + dy * t + ny * d;
-      const r = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
-      if (obst.some((o) => r.x0 < o.x1 + 2 && o.x0 < r.x1 + 2 && r.y0 < o.y1 + 2 && o.y0 < r.y1 + 2)) continue;
-      return { cx, cy, r };
-    }
-    return null;
-  }
-
-  // Punto de union de una relacion: el compuesto que nombra el metabolito (LOD2+) o el centro.
-  function puntoUnion(c, p, metabolito, nivel) {
-    if (nivel >= 2) {
-      const idx = nodoDeMetabolito(c, metabolito);
-      if (idx >= 0) {
-        const q = geo(c, nivel).nodos[idx];
-        return nivel === 3 ? { x: p.x + q.x + TARJETA.lado / 2, y: p.y + q.y + TARJETA.lado / 2 } : { x: p.x + q.x + q.w / 2, y: p.y + q.y + q.h / 2 };
-      }
-    }
-    return { x: p.x, y: p.y };
-  }
-
-  // Imagenes de estructura (nivel 3) en la capa HTML superpuesta: <img> reales (naturalWidth > 0 al cargar).
-  function pintarImagenes(visibles, niveles) {
+    // 4) Imagenes de estructura (nivel 7 y 8): capa HTML, con la opacidad de su nivel
+    // Las <img> se reutilizan entre cuadros (clave: cadena + paso + archivo): recrearlas en cada cambio de
+    // camara obliga al navegador a decodificarlas otra vez (tareas largas al hacer zoom).
     const imgs = [];
-    for (const c of visibles) {
-      if (niveles.get(c.id) !== 3) continue;
-      const p = posDe(c.id);
-      const G = geo(c, 3);
-      G.nodos.forEach((q, i) => {
-        const base = c.nodos[i]?.base;
-        const src = imagenDe(base, quimica, manifiesto);
-        if (!src) return;
-        // <img> de HTML (no SVG): la prueba exige naturalWidth y el texto alternativo
-        const im = document.createElement("img");
-        im.className = "cad-mol";
-        im.src = src;
-        im.alt = c.nodos[i].nombre;
-        im.draggable = false;
-        im.style.left = `${p.x + q.x}px`;
-        im.style.top = `${p.y + q.y}px`;
-        im.style.width = `${TARJETA.lado}px`;
-        im.style.height = `${TARJETA.lado}px`;
-        im.addEventListener("error", () => im.remove());
+    const usadas = new Set();
+    for (const e of vis) {
+      if (e.a[7] <= ALFA_MIN) continue;
+      const sz = Math.max(30, Math.min(110, 0.62 * e.d));
+      e.pts.forEach((q, i) => {
+        const nd = e.c.nodos[i] || {};
+        const src = imagenDe(nd.base, quimica, manifiesto);
+        // Sin imagen (o si no carga): losa con el nombre del compuesto, nunca un hueco en blanco
+        const clave = `${e.c.id}|${i}|${src || "-"}`;
+        let im = imgCache.get(clave);
+        if (!im) {
+          if (src) {
+            im = document.createElement("img");
+            im.className = "cad-mol";
+            im.src = src;
+            im.alt = nd.nombre;
+            im.draggable = false;
+            im.decoding = "async";   // la decodificacion no bloquea el hilo principal (tareas largas al hacer zoom)
+            im.addEventListener("error", () => {
+              const losa = document.createElement("div");
+              losa.className = "cad-mol cad-losa";
+              losa.textContent = nd.nombre;
+              losa.title = nd.nombre;
+              losa.style.cssText = im.style.cssText;
+              if (im.isConnected) im.replaceWith(losa);
+              imgCache.set(clave, losa);
+            });
+          } else {
+            im = document.createElement("div");
+            im.className = "cad-mol cad-losa";
+            im.textContent = nd.nombre;
+            im.title = nd.nombre;
+          }
+          imgCache.set(clave, im);
+        }
+        im.style.left = `${q.x - sz / 2}px`;
+        im.style.top = `${q.y - sz / 2 - 4}px`;
+        im.style.width = `${sz}px`;
+        im.style.height = `${sz}px`;
+        im.style.opacity = String(e.a[7]);
+        if (im.classList.contains("cad-losa")) im.style.fontSize = `${Math.max(5, Math.round(sz * 0.13))}px`;
+        usadas.add(clave);
         imgs.push(im);
       });
     }
+    for (const clave of [...imgCache.keys()]) if (!usadas.has(clave)) imgCache.delete(clave);
     overlay.replaceChildren(...imgs);
+
+    // 5) Grupos de cada cadena; los textos se colocan por prioridad (menor pr primero, orden estable)
+    // Tabulador: una sola parada (roving tabindex) en la cadena enfocada, la seleccionada o la primera visible;
+    // las demas se alcanzan con las flechas. Asi el tabulador no recorre 132 paradas y nunca queda atrapado.
+    const rov = vis.some((e) => e.c.id === (enfocada || sel)) ? (enfocada || sel) : (vis[0] ? vis[0].c.id : null);
+    for (const e of vis) {
+      const gEl = el("g", {
+        class: `cad cad-n${nivelDominante(e.d)}${e.sel ? " sel" : ""}${e.c.clave ? " clave" : ""}`,
+        tabindex: e.c.id === rov ? "0" : "-1", "data-id": e.c.id, "data-familia": e.c.familia, "data-lod": nivelDominante(e.d), "data-d": e.d.toFixed(2),
+        role: "group", "aria-label": `${e.c.nombre}: ${e.c.n} compuestos, ${e.c.pasos} pasos, ${e.c.enzimas} enzimas. Doble clic para acercarte`,
+      }, [el("title", { text: `${e.c.nombre} · ${e.c.n} compuestos, ${e.c.pasos} pasos` })]);
+      // Area de toque minima: 22 px con puntero y 44 px en el movil (lienzo estrecho)
+      const minT = w < 700 ? 22 : 11;
+      const hw = Math.max((e.caja.x1 - e.caja.x0) / 2, minT), hh = Math.max((e.caja.y1 - e.caja.y0) / 2, minT);
+      // Ranura (caja de la cadena): cuadricula visible al alejar; el area de toque es la misma caja
+      if (regionRanura(e.c.zona) !== "organulo") gEl.append(el("rect", { x: e.caja.x0, y: e.caja.y0, width: e.caja.x1 - e.caja.x0, height: e.caja.y1 - e.caja.y0, rx: 5, class: "cad-ranura" }));
+      gEl.append(el("rect", { x: e.cx - hw, y: e.cy - hh, width: hw * 2, height: hh * 2, class: "cad-hit" }));
+      gEl.append(...e.dirs);
+      e.grupo = gEl;
+    }
+    const colocadas = [];
+    // Envolvente de cada cadena (caja + titulo): ningun rotulo de otra cadena puede pisarla
+    for (const e of vis) {
+      const tb = e.tituloBox;
+      e.envolvente = tb ? { x0: Math.min(e.caja.x0, tb.x0), y0: Math.min(e.caja.y0, tb.y0), x1: Math.max(e.caja.x1, tb.x1), y1: Math.max(e.caja.y1, tb.y1) } : e.caja;
+    }
+    const pisaEnvolvente = (b, dueno) => vis.some((o) => o !== dueno && b.x0 < o.envolvente.x1 + 1 && o.envolvente.x0 < b.x1 + 1 && b.y0 < o.envolvente.y1 + 1 && o.envolvente.y0 < b.y1 + 1);
+    // Rotulos de familia del citosol (desde el nivel de los titulos): prioridad 1, sin dueno de cadena
+    const grupoFam = el("g", { class: "cad-familias" });
+    if (nivelRef >= 3) {
+      for (const r of cad.rotulosFam || []) {
+        if (estado.off.has(r.fam) || !capaVisible("citosol")) continue;
+        const t = NOMBRE_FAMILIA[r.fam] || r.fam, fsF = FS + 0.5;
+        const x = r.x * k + tx, y = r.y * k + ty;
+        const wF = anchoTexto(t, fsF) * 1.08;
+        const box = { x0: x - 2, x1: x + wF + 2, y0: y - fsF, y1: y + 3 };
+        grupoFam.append(el("text", { x, y, "font-size": fsF, class: "cad-fam", text: t }));
+        rej.add({ ...box, kind: "t", id: "fam" });
+        colocadas.push(box);
+      }
+    }
+    const todos = vis.flatMap((e) => e.items).sort((a, b) => a.pr - b.pr);
+    for (const it of todos) {
+      if (it.box) {
+        if (rej.choca(it.box, it.e.c.id) || pisaEnvolvente(it.box, it.e)) continue;
+        rej.add({ ...it.box, kind: "t", id: it.e.c.id });
+        colocadas.push(it.box);
+      }
+      it.e.grupo.append(...it.els);
+    }
+
+    // 6) Conexiones de la cadena seleccionada (ninguna en reposo): rutas ortogonales entre cajas
+    const rels = [];
+    const porId = new Map(vis.map((e) => [e.c.id, e]));
+    if (sel && porId.has(sel)) {
+      const S = porId.get(sel);
+      const obst = [...vis.filter((e) => e !== S).map((e) => e.caja), ...colocadas];
+      let idx = 0;
+      for (const r of cad.relaciones) {
+        if (r.de !== sel && r.a !== sel) continue;
+        const otro = porId.get(r.de === sel ? r.a : r.de);
+        if (!otro) continue;
+        const A = r.de === sel ? S : otro, B = r.de === sel ? otro : S;
+        const obstR = obst.filter((o) => o !== otro.caja);
+        const desp = (idx % 3 - 1) * 4;   // conexiones paralelas: canales separados 4 px
+        idx++;
+        const p = rutaOrtogonal(A.caja, B.caja, obstR, desp);
+        // Sin cruce: si toda opcion corta una caja ajena, la conexion no se dibuja (nunca atraviesa otra cadena)
+        if (!p || p.some((_, i) => i < p.length - 1 && obstR.some((o) => segmentoCorta(p[i], p[i + 1], o)))) continue;
+        rels.push(el("path", { d: trazoRedondeado(p), class: "rel hi", fill: "none", "vector-effect": "non-scaling-stroke", "marker-end": "url(#punta-rel-cad)", "data-de": r.de, "data-a": r.a, "data-metabolito": r.metabolito || "" }));
+        if (r.metabolito) {
+          const m = p[1], n = p[2];
+          const mx = (m.x + n.x) / 2, my = (m.y + n.y) / 2;
+          const t = recorta(r.metabolito, 16), tw = anchoTexto(t, FS) + 8;
+          const box = { x0: mx - tw / 2, x1: mx + tw / 2, y0: my - 8, y1: my + 8 };
+          if (!rej.choca(box, "rel")) {
+            rej.add({ ...box, kind: "t", id: "rel" });
+            colocadas.push(box);
+            rels.push(el("g", { class: "rel-pastilla hi", "data-de": r.de, "data-a": r.a, "data-metabolito": r.metabolito }, [
+              el("rect", { x: box.x0, y: box.y0, width: tw, height: 16, rx: 8, class: "rel-pill-caja" }),
+              el("text", { x: mx, y: my + 4, "font-size": FS, "text-anchor": "middle", class: "rel-pill-txt", text: t }),
+            ]));
+          }
+        }
+      }
+    }
+    grupoRel.replaceChildren(...rels.filter((x) => x.tagName === "path"));
+    grupoNodos.replaceChildren(...vis.map((e) => e.grupo).sort((a, b) => (a.classList ? 0 : 0)));
+    // Pastillas de relacion (si las hay) sobre las cadenas
+    grupoNodos.append(...rels.filter((x) => x.tagName !== "path"));
+    grupoNodos.append(grupoFam);
+
+    // Fantasmas: marca por compartimento secundario (solo con detalle: nivel 4 o mas)
+    for (const f of fantasmas) {
+      const c = cad.porId.get(f.el.dataset.id);
+      const p = c && posDe(c.id);
+      const visible = estado.escena === "celula" && p && capaVisible(f.zona) && capaVisible(f.comp) && !estado.off.has(f.fam) && nivelRef >= 4;
+      f.el.style.display = visible ? "" : "none";
+      if (visible) f.el.setAttribute("transform", `translate(${f.f.x * k + tx} ${f.f.y * k + ty})`);
+    }
+    grupo.classList.toggle("con-sel", !!sel);
+    if (enfocada) grupoNodos.querySelector(`g.cad[data-id="${CSS.escape(enfocada)}"]`)?.focus({ preventScroll: true });
+    estado.visibles = vis.length;
+    estado.rels = rels.filter((x) => x.tagName === "path").length;
   }
 
-  // Punto de vuelo a una cadena: su caja de nivel 3 encuadrada en el area libre del lienzo (sin los margenes
-  // de controles: barra de contexto y zoom, miniatura). Si la caja no cabe en ancho a la escala minima de
-  // nivel 3, el encuadre se centra en la fila del titulo (titulo, insignias y enlace quedan visibles).
+  // Punto de vuelo a una cadena: caja encuadrada al 60 % del area libre (sin los margenes de controles)
   function objetivo(id, w = estado.w, h = estado.h, margen = margenes()) {
     const c = cad.porId.get(id);
     const p = c && posDe(id);
     if (!c || !p) return null;
-    const G = geo(c, 3);
-    const b = G.caja;
-    const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    const G = geometriaCadena(c);
+    const bw = p.w ?? G.W, bh = G.H;
     const fw = Math.max(40, w - margen.l - margen.r), fh = Math.max(40, h - margen.t - margen.b);
-    const kMin = LOD_UMBRAL[2] + 0.05;
-    let k = Math.min(fw / (bw * 1.04), fh / (bh * 1.08));
-    k = Math.max(kMin, Math.min(KMAX_CADENA, k));
-    const fila = filaNivel3(c, G, (G.titulo ? G.titulo.x : 0) + (0.92 * fw) / k);
+    const k = Math.min(0.6 * fw / bw, 0.6 * fh / bh);
     const libreX = (margen.l + (w - margen.r)) / 2, libreY = (margen.t + (h - margen.b)) / 2;
-    // Eje X: si la caja no cabe en ancho, se centra la fila del titulo (titulo, insignias y enlace)
-    const cabeX = bw * k * 1.04 <= fw;
-    const ax = cabeX ? (b.x0 + b.x1) / 2 : (fila.x0 + fila.x1) / 2;
-    // Eje Y: si la caja no cabe en alto (tres filas a la escala minima), el titulo se alinea bajo el borde superior
-    const cabeY = bh * k * 1.04 <= fh;
-    const ay = cabeY ? (b.y0 + b.y1) / 2 : (G.titulo ? G.titulo.y : (b.y0 + b.y1) / 2);
-    const tY = cabeY ? libreY : margen.t + 22;
-    return {
-      cx: p.x + ax + (w / 2 - libreX) / k,
-      cy: p.y + ay + (h / 2 - tY) / k,
-      k,
-    };
+    return { cx: p.x + (w / 2 - libreX) / k, cy: p.y + (h / 2 - libreY) / k, k };
   }
 
   function seleccionar(id) {
     estado.sel = id || null;
-    // Vuelve a dibujar con la camara actual: el enfoque cambia el nivel de las cadenas vecinas
     if (grupo) actualizar({ k: estado.k, tx: estado.tx, ty: estado.ty }, estado.w, estado.h);
   }
 
-  function setFamilias(off) {
-    estado.off = new Set(off);
-  }
+  function setFamilias(off) { estado.off = new Set(off); }
 
   // Capas del panel (mitocondriales, citoplasmaticas, peroxisomas, reticulo, nucleo, lisosomas, tejidos, membranas)
   function setCapas(valores) {
     for (const k of Object.keys(capas)) if (k in valores) capas[k] = !!valores[k];
   }
 
-  // Gesto activo (rueda, pinza o arrastre): capa reducida (sin fantasmas, pastillas ni halos) y sin
-  // repintar los nodos. Al terminar (setGesto(false)) se hace el dibujo completo de la camara actual.
-  function setGesto(on) {
-    on = !!on;
-    if (estado.gesto === on) return;
-    estado.gesto = on;
-    if (grupo) grupo.classList.toggle("gesto", on);
-    if (!on && estado.pendiente && grupo) { estado.pendiente = false; actualizar({ k: estado.k, tx: estado.tx, ty: estado.ty }, estado.w, estado.h); }
-  }
+  // El gesto (rueda, pinza, arrastre) ya no cambia el dibujo: solo se marca para los paneles
+  function setGesto(on) { estado.gesto = !!on; }
 
   function setEscena(nombre) {
     estado.escena = nombre === "mitocondria" ? "mitocondria" : "celula";
   }
 
-  // Lista de cadenas de la escena actual (ids), para la busqueda y el menu.
   return {
     montar,
     actualizar,
+    margenCobertura,
+    nivelPara,
+    gesto: () => estado.gesto,
     seleccionar,
     setFamilias,
     setCapas,
@@ -570,14 +630,20 @@ export function crearCapaCadenas({ cad, overlay, quimica = {}, manifiesto = {}, 
     setGesto,
     objetivo,
     get escena() { return estado.escena; },
-    estado: () => ({ ...estado, off: [...estado.off], vis: undefined }),
+    estado: () => ({ ...estado, off: [...estado.off] }),
     ids: () => listaEscena().map((c) => c.id),
     zonas: () => cad.zonas,
     visibles: () => (grupoNodos ? [...grupoNodos.querySelectorAll("g.cad")].map((g) => g.dataset.id) : []),
     posDe,
-    resumen() {
-      return { escena: estado.escena, lod: estado.lod, k: estado.k, visibles: estado.visibles, rels: estado.rels, total: listaEscena().length, sel: estado.sel };
+    // Geometria fija en mundo de una cadena (nodos con sus coordenadas): no depende del zoom
+    geometriaMundo(id) {
+      const c = cad.porId.get(id);
+      const p = c && posDe(id);
+      if (!c || !p) return null;
+      return geometriaCadena(c).nodos.map((q) => ({ x: p.x + q.x, y: p.y + q.y }));
     },
-    ZONAS_MITO,
+    resumen() {
+      return { escena: estado.escena, lod: estado.lod, tier: estado.tier, nivel: estado.nivel, k: estado.k, visibles: estado.visibles, rels: estado.rels, total: listaEscena().length, sel: estado.sel };
+    },
   };
 }

@@ -134,7 +134,14 @@ function posicionar() {
   globo.style.visibility = "";
 }
 
+// Con un dialogo abierto (ventana de la ruta) no se muestra ningun globo: el de la capa del mapa quedaria encima
+export function dialogoAbierto() {
+  const f = document.getElementById("popup-fondo");
+  return !!f && !f.hidden;
+}
+
 function mostrar(el, forma) {
+  if (dialogoAbierto()) return ocultar();
   if (!el.isConnected && forma !== "toque") return;
   const d = leerDatos(el);
   if (!d.t) return ocultar();

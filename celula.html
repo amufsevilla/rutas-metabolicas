@@ -7,6 +7,18 @@
   <title>Mapa interactivo del metabolismo humano · Célula</title>
   <link rel="icon" href="assets/favicon-32.png" type="image/png">
   <link rel="stylesheet" href="css/celula.css">
+  <!-- Datos del mapa: se piden desde el primer momento, en paralelo con los modulos (antes, tras evaluarlos) -->
+  <link rel="preload" href="data/relaciones.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema13.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema14.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema15.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema16.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema17.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema18.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema19.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/tema20.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/quimica.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/extra/manifest.json" as="fetch" crossorigin>
 </head>
 <body>
   <a class="saltar" href="#lienzo">Ir al mapa</a>
@@ -150,7 +162,7 @@
       </div>
 
       <section class="tarjeta" id="tarjeta-ficha" data-pestana="ficha" aria-live="polite">
-        <h2>Ruta seleccionada</h2>
+        <h2>Vista general</h2>
         <div id="ficha"></div>
         <div id="lista-expandida" hidden></div>
       </section>
@@ -216,6 +228,14 @@
     <p>Ficha de la carpeta en <code>assets/celula/CREDITS.md</code>.</p>
     <button type="button" id="creditos-cerrar" class="btn-secundario">Cerrar</button>
   </dialog>
+
+  <!-- Ventana de detalle de una cadena (js/celula/popup.js): dialogo modal; no mueve el mapa -->
+  <div class="popup-fondo" id="popup-fondo" hidden>
+    <section class="popup" id="popup" role="dialog" aria-modal="true" aria-labelledby="popup-tit">
+      <button type="button" class="popup-x" id="popup-x" aria-label="Cerrar">×</button>
+      <div class="popup-cuerpo" id="popup-cuerpo"></div>
+    </section>
+  </div>
 
   <script type="module" src="js/celula/main.js"></script>
 </body>

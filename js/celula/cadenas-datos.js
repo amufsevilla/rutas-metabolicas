@@ -2,12 +2,12 @@
 // - zonaDe(): compartimento de cada ruta (texto de localizacion + overrides con evidencia de los apuntes).
 // - cadenaDe(): compuestos (pasos + 1) y flechas con su enzima y cofactores.
 // - regionesNivel1/2(): regiones de la celula y del nivel 2 donde se colocan las cadenas.
-// - disposicion(c, lod): geometria local de una cadena en cada nivel de detalle (centro = 0,0).
-// - empaquetar(): colocacion determinista sin solapes (caja del nivel 0 y 1) por region.
-// - lod(k): nivel de detalle por escala de la camara (umbrales en LOD_UMBRAL).
+// - geometriaCadena(c): geometria FIJA de una cadena en unidades de mundo (no depende del zoom).
+// - empaquetar(): colocacion determinista sin solapes (caja fija de cada cadena) por region.
+// - TIERS / bandasDetalle(d): niveles de detalle segun el espaciado en pantalla d = s * k.
 import { capitalizar } from "../util.js";
 import { TAXONOMIA, ubicacionDe } from "./ubicaciones.js";
-import { CAJA_COMPARTIMENTO, dentroCompartimento, cajasEtiquetas, anclaFantasma } from "./organulos.js";
+import { CAJA_COMPARTIMENTO, dentroCompartimento, cajasEtiquetas, anclaFantasma, CELULA, BANDA, BANDA_ZONAS, FRANJA_PM } from "./organulos.js";
 
 // ----- Utilidades de texto (locales: sin importar el DOM) -----
 export function normKey(valor) {
@@ -113,163 +113,114 @@ export function cadenaDe(ruta, familia = "energia", color = "#aeb9c9") {
   };
 }
 
-// ----- Escala y nivel de detalle -----
-// Umbrales de escala (k de la camara): LOD0 < 1,5 <= LOD1 < 2,0 <= LOD2 < 2,6 <= LOD3.
-export const LOD_UMBRAL = [1.5, 2.0, 2.6];
-// Funcion pura y monotona: a mayor zoom, mayor nivel de detalle (0..3).
-export function lod(k) {
-  if (!(k > 0)) return 0;
-  if (k < LOD_UMBRAL[0]) return 0;
-  if (k < LOD_UMBRAL[1]) return 1;
-  if (k < LOD_UMBRAL[2]) return 2;
-  return 3;
+// ----- Geometria fija de cada cadena y niveles de detalle por zoom -----
+// Cada cadena tiene UNA geometria en unidades de mundo que no cambia con el zoom: sus compuestos en filas
+// de hasta FILA_MAX, con espaciado s (espaciado()). El zoom solo cambia el detalle que se dibuja, segun el
+// espaciado en pantalla d = s * k de cada cadena (TIERS), con fundido cruzado (bandasDetalle).
+export const S_MAX = 12;          // espaciado maximo entre compuestos (uds. de mundo): cadenas grandes en ranuras grandes
+export const FILA_MAX = 5;        // compuestos por fila; la fila siguiente vuelve a la izquierda (como el nivel 3)
+// Ranuras: caja de cada cadena (uds. de mundo) por region y clase de tamano (A: <=4 compuestos, B: 5-7, C: >=8).
+// Cada cadena ocupa una ranura de su clase; en una fila, los tramos libres se reparten a partes iguales.
+export const RANURA = {
+  citosol: { H: 34, W: { A: 72, B: 84, C: 96 }, gap: 2 },
+  membrana: { H: 48, W: { A: 64, B: 64, C: 64 }, gap: 6 },
+  banda: { H: 40, W: { A: 76, B: 84, C: 96 }, gap: 6 },
+  organulo: { H: 34, W: { A: 56, B: 64, C: 72 }, gap: 4 },
+};
+export const claseDe = (n) => (n <= 4 ? "A" : n <= 7 ? "B" : "C");
+export function regionRanura(zona) {
+  if (zona === "citosol") return "citosol";
+  if (zona === "membrana-plasmatica") return "membrana";
+  if (zona === "extracelular" || zona === "tejidos" || zona === "sin-ubicacion") return "banda";
+  return "organulo";
 }
-
-// Tamano de fuente en unidades de mundo por nivel. Texto solo si FS * k >= 11,5 px.
-export const FS = [16.5, 9, 6.2, 6.2];
-export const MIN_PX = 11.5;
-const CW = 0.56;   // ancho medio de un caracter en fraccion del tamano de fuente
-export function anchoTexto(texto, fs) { return String(texto).length * CW * fs; }
-export function textoVisible(nivel, k) { return FS[nivel] * k >= MIN_PX; }
-
-// Geometria local (centro 0,0) de la cadena en un nivel de detalle.
-// Devuelve { nodos:[{x,y,w,h,t,i}], flechas:[{x1,y1,x2,y2,e,chips,i}], titulo:{x,y,t}, caja:{x0,y0,x1,y1} }
-export function disposicion(c, nivel, { clave = false } = {}) {
-  const n = c.n;
-  if (nivel === 0) {
-    // Marco de nodos: origen arriba a la izquierda; la caja incluye 4 u. de margen y la etiqueta.
-    const cols = Math.min(n, 12), filas = Math.ceil(n / 12), p = 9;
-    const nodos = c.nodos.map((nd, i) => ({ x: (i % 12) * p, y: Math.floor(i / 12) * 11, w: 4, h: 4, i }));
-    const flechas = nodos.slice(1).map((b, j) => ({ x1: nodos[j].x, y1: nodos[j].y, x2: b.x, y2: b.y, i: j }));
-    const W = (cols - 1) * p, H = (filas - 1) * 11;
-    const caja = { x0: -4, y0: -4, x1: W + 4, y1: H + 4 };
-    let etiq = null;
-    if (clave) {
-      const t = acorta(c.nombre, 18);
-      const ex = W / 2, tw = anchoTexto(t, FS[0]);
-      etiq = { x: ex, y: H + 18, t };   // bajo la ultima fila de compuestos (sin tapar sus puntos)
-      caja.x0 = Math.min(caja.x0, ex - tw / 2 - 2);
-      caja.x1 = Math.max(caja.x1, ex + tw / 2 + 2);
-      caja.y1 = H + 22;
-    }
-    return centrar(nodos, flechas, etiq, caja);
-  }
-  if (nivel === 1) {
-    // Titulo (nombre truncado + enzimas) y fila de compuestos: 8 por fila, paso 15 u.
-    const cols = Math.min(n, 8), filas = Math.ceil(n / 8), p = 13;
-    const titulo = (c.clave && NOMBRE_CORTO[c.id] || acorta(c.nombre, 13)) + (c.enzimas ? ` · ${c.enzimas}` : "");
-    const tw = anchoTexto(titulo, FS[1]);
-    const ancho = Math.max(cols * p + 4, tw + 6);
-    const alto = 11 + filas * p + 2;
-    const x0 = -ancho / 2, y0 = -alto / 2;
-    const nodos = c.nodos.map((nd, i) => ({ x: x0 + 6 + (i % 8) * p, y: y0 + 13 + Math.floor(i / 8) * p, w: 6, h: 6, i }));
-    const flechas = nodos.slice(1).map((b, j) => ({ x1: nodos[j].x, y1: nodos[j].y, x2: b.x, y2: b.y, i: j }));
-    return centrar(nodos, flechas, { x: 0, y: y0 + 8, t: titulo }, { x0, y0, x1: x0 + ancho, y1: y0 + alto }, { nodeOff: 3 });
-  }
-  // Niveles 2 y 3: cadena en filas de tarjetas (nivel 3: imagen + nombre; nivel 2: pastillas).
-  if (nivel === 2) return disposicionPastillas(c);
-  return disposicionTarjetas(c);
-}
-
-// Centra la geometria local: traslada nodos, flechas y etiquetas para que la caja quede centrada.
-function centrar(nodos, flechas, etiq, caja, opt = {}) {
-  const cx = (caja.x0 + caja.x1) / 2, cy = (caja.y0 + caja.y1) / 2;
-  const off = opt.nodeOff ?? 0;
-  const N = nodos.map((nd) => ({ ...nd, x: nd.x - cx, y: nd.y - cy }));
-  const F = flechas.map((f) => ({ ...f, x1: f.x1 - cx, y1: f.y1 - cy, x2: f.x2 - cx, y2: f.y2 - cy }));
-  // nodos LOD1 usan la posicion de su centro; off se aplica al dibujar (radio)
-  void off;
-  return {
-    nodos: N,
-    flechas: F,
-    titulo: etiq ? { x: etiq.x - cx, y: etiq.y - cy, t: etiq.t } : null,
-    caja: { x0: caja.x0 - cx, y0: caja.y0 - cy, x1: caja.x1 - cx, y1: caja.y1 - cy },
-  };
-}
-
-function disposicionPastillas(c) {
-  const fs = FS[2];
-  const maxAncho = 170;
-  const nodos = [];
-  const flechas = [];
-  let x = 0, y = 0, fila = 0;
-  const filas = [];
-  // Flujo: cada pastilla con su numero de paso; el hueco entre pastillas guarda el enzima
-  c.nodos.forEach((nd, i) => {
-    const t = `${i + 1}. ${acorta(nd.nombre, 18)}`;
-    const w = anchoTexto(t, fs) + 8;
-    const gap = i === 0 ? 0 : (c.flechas[i - 1].chips.length ? 30 : 16);
-    if (i > 0 && x + gap + w > maxAncho) {
-      fila++;
-      x = 0;
-      y = fila * 26;
-      filas.push(fila);
-    } else if (i > 0) {
-      x += gap;
-    }
-    nodos.push({ x, y, w, h: 12, t, i });
-    x += w;
+// Familias del citosol en el orden de la cuadricula (bloques contiguos) y sus rotulos
+export const ORDEN_FAMILIAS = ["carbohidratos", "lipidos", "proteinas", "nucleotidos", "colesterol", "energia", "hormonas"];
+export const NOMBRE_FAMILIA = {
+  carbohidratos: "Carbohidratos", lipidos: "Lípidos", proteinas: "Proteínas", nucleotidos: "Nucleótidos",
+  colesterol: "Colesterol", energia: "Energía y general", hormonas: "Hormonas esteroideas",
+};
+const ALTURA_ROTULO = 10;         // franja sobre una fila para el rotulo de familia
+// Niveles de detalle: umbral de d (px) y nombre para el indicador de zoom.
+export const TIERS = [
+  { d: 0, nombre: "Orgánulos" },     // 0: solo la marca de cada cadena (organulos en primer plano)
+  { d: 1.5, nombre: "Rutas" },       // 1: compuestos como puntos y linea de la ruta
+  { d: 9, nombre: "Rutas" },         // 2: numero de pasos de la cadena
+  { d: 13, nombre: "Rutas" },        // 3: titulos de las cadenas clave
+  { d: 18, nombre: "Rutas" },        // 4: titulos de todas las cadenas
+  { d: 24, nombre: "Pasos" },        // 5: numeros de paso y pastillas cortas
+  { d: 40, nombre: "Compuestos" },   // 6: nombres completos y enzimas sobre las flechas
+  { d: 70, nombre: "Estructuras" },  // 7: estructuras y cofactores
+  { d: 110, nombre: "Estructuras" }, // 8: insignias de regulacion y enlace a la ruta
+];
+// Fundido cruzado: cada nivel crece y decrece en un 10 % del tramo a cada lado de su umbral (suave).
+const rampa = (x, a, b) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// Opacidad (0..1) de cada nivel para un espaciado en pantalla d (px). Solo un nivel pleno a la vez salvo en el fundido.
+export function bandasDetalle(d) {
+  return TIERS.map((t, i) => {
+    const lo = t.d;
+    const hi = TIERS[i + 1] ? TIERS[i + 1].d : Infinity;
+    const wl = i === 0 ? 0 : 0.1 * (lo - TIERS[i - 1].d);
+    const subida = i === 0 ? 1 : rampa(d, lo - wl, lo + wl);
+    const bajada = Number.isFinite(hi) ? rampa(d, hi - 0.1 * (hi - lo), hi + 0.1 * (hi - lo)) : 0;
+    return subida * (1 - bajada);
   });
+}
+// Nivel dominante (indice) para un espaciado d: el de mayor opacidad.
+export function nivelDominante(d) {
+  const a = bandasDetalle(d);
+  let best = 0;
+  a.forEach((v, i) => { if (v >= a[best]) best = i; });
+  return best;
+}
+
+// Ancho medio de un caracter (fraccion del tamano de fuente); estimacion para rotulos y pastillas
+const CW = 0.56;
+export function anchoTexto(texto, fs) { return String(texto).length * CW * fs; }
+
+// Ranura de la cadena (region y clase de tamano): { H, gap, W } en uds. de mundo.
+export function ranuraDe(c) {
+  const r = RANURA[regionRanura(c.zona)];
+  return { H: r.H, gap: r.gap, W: r.W[claseDe(c.n)] };
+}
+// Espaciado de los compuestos (uds. de mundo): el mayor que cabe en la ranura (y no pasa de S_MAX).
+export function espaciado(c) { return geometriaCadena(c).s; }
+// Titulo de la cadena (el rotulo lo recorta el dibujo; el completo va en el globo).
+export function tituloDe(c) { return NOMBRE_CORTO[c.id] || acorta(c.nombre, 26); }
+
+// Geometria fija (uds. de mundo, origen = centro de la ranura): compuestos en filas de hasta FILA_MAX,
+// flechas y caja (la ranura). El contenido se centra con un hueco arriba para el titulo.
+// Se calcula una vez por cadena (cache en c.geo). No depende del zoom.
+export function geometriaCadena(c) {
+  if (c.geo) return c.geo;
+  const R = ranuraDe(c);
+  const cols = Math.min(c.n, FILA_MAX);
+  const filas = Math.ceil(c.n / FILA_MAX);
+  const s = Math.min(S_MAX, (R.W - 16) / Math.max(1, cols - 1), (0.8 * R.H - 4) / ((filas - 1) * 1.4 + 1.2));
+  const fila = 1.4 * s;
+  const anchoNodos = (cols - 1) * s;
+  const altoNodos = (filas - 1) * fila + 1.2 * s;
+  const yTop = -altoNodos / 2 + 0.1 * R.H;
+  const x0 = -anchoNodos / 2;
+  const nodos = c.nodos.map((nd, i) => {
+    const r = Math.floor(i / FILA_MAX), col = i % FILA_MAX;
+    return { i, x: x0 + col * s, y: yTop + r * fila, t: nd.nombre };
+  });
+  const flechas = [];
   for (let i = 1; i < nodos.length; i++) {
     const a = nodos[i - 1], b = nodos[i];
-    const mismaFila = a.y === b.y;
-    if (mismaFila) flechas.push({ x1: a.x + a.w, y1: a.y + 6, x2: b.x, y2: b.y + 6, e: c.flechas[i - 1].enzima, chips: c.flechas[i - 1].chips, i: i - 1 });
-    else flechas.push({ x1: a.x + a.w / 2, y1: a.y + 12, x2: b.x + b.w / 2, y2: b.y, e: c.flechas[i - 1].enzima, chips: c.flechas[i - 1].chips, i: i - 1, salto: true });
+    const f = c.flechas[i - 1] || {};
+    flechas.push({ i: i - 1, x1: a.x, y1: a.y, x2: b.x, y2: b.y, salto: a.y !== b.y, e: f.enzima, chips: f.chips || [], paso: i });
   }
-  const xs = nodos.map((nd) => [nd.x, nd.x + nd.w]).flat();
-  const ys = nodos.map((nd) => [nd.y, nd.y + nd.h]).flat();
-  const x0 = Math.min(...xs) - 4, x1 = Math.max(...xs) + 4;
-  const y0 = -18, y1 = Math.max(...ys) + 4;
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return {
-    nodos: nodos.map((nd) => ({ ...nd, x: nd.x - cx, y: nd.y - cy })),
-    flechas: flechas.map((f) => ({ ...f, x1: f.x1 - cx, y1: f.y1 - cy, x2: f.x2 - cx, y2: f.y2 - cy })),
-    titulo: { x: x0 - cx + 4, y: -12 - cy, t: acorta(c.nombre, 30) },
-    caja: { x0: x0 - cx, y0: y0 - cy, x1: x1 - cx, y1: y1 - cy },
-  };
+  const caja = { x0: -R.W / 2, y0: -R.H / 2, x1: R.W / 2, y1: R.H / 2 };
+  c.geo = { s, fila, nodos, flechas, titulo: { x: 0, y: -R.H / 2 + 11, t: tituloDe(c) }, caja, W: R.W, H: R.H };
+  return c.geo;
 }
 
-// Nivel 3: tarjetas de estructura (imagen 40 u.) con el nombre debajo y la enzima sobre la flecha.
-export const TARJETA = { lado: 40, paso: 64, fila: 86, cols: 5 };
-function disposicionTarjetas(c) {
-  const { lado, paso, fila, cols } = TARJETA;
-  const n = c.n;
-  const nodos = [];
-  const flechas = [];
-  for (let i = 0; i < n; i++) {
-    const col = i % cols, r = Math.floor(i / cols);
-    nodos.push({ x: col * paso, y: r * fila + 14, w: lado, h: lado, t: acorta(c.nodos[i].nombre, 24), i });
-  }
-  for (let i = 1; i < n; i++) {
-    const a = nodos[i - 1], b = nodos[i];
-    const mismaFila = a.y === b.y;
-    const f = c.flechas[i - 1];
-    if (mismaFila) flechas.push({ x1: a.x + lado + 3, y1: a.y + lado / 2, x2: b.x - 3, y2: b.y + lado / 2, e: f.enzima, chips: f.chips, i: i - 1 });
-    else flechas.push({ x1: a.x + lado / 2, y1: a.y + lado + 16, x2: b.x + lado / 2, y2: b.y - 2, e: f.enzima, chips: f.chips, i: i - 1, salto: true });
-  }
-  const filas = Math.ceil(n / cols);
-  const ancho = Math.min(n, cols) * paso - (paso - lado);
-  const alto = filas * fila + 4;
-  const x0 = 0, y0 = 0;
-  const cx = (x0 + ancho) / 2, cy = (y0 + alto) / 2 + 12;
-  return {
-    nodos: nodos.map((nd) => ({ ...nd, x: nd.x - cx, y: nd.y - cy })),
-    flechas: flechas.map((f) => ({ ...f, x1: f.x1 - cx, y1: f.y1 - cy, x2: f.x2 - cx, y2: f.y2 - cy })),
-    titulo: { x: -cx, y: -cy - 14, t: acorta(c.nombre, 40) },
-    caja: { x0: -cx - 4, y0: -cy - 26, x1: ancho - cx + 4, y1: alto - cy + 4 },
-  };
-}
-
-// Caja (local) de una cadena en un nivel. Para empaquetar: caja de los niveles 0 y 1 (la mayor).
-export function cajaNivel(c, nivel) { return disposicion(c, nivel, { clave: c.clave }).caja; }
-export function cajaEmpaquetado(c) {
-  // Caja simetrica (centrada en el origen) que contiene los niveles 0 y 1: su centro es el ancla.
-  const a = disposicion(c, 0, { clave: c.clave }).caja;
-  const b = disposicion(c, 1).caja;
-  const hw = Math.max(-a.x0, a.x1, -b.x0, b.x1);
-  const hh = Math.max(-a.y0, a.y1, -b.y0, b.y1);
-  return { x0: -hw, y0: -hh, x1: hw, y1: hh };
-}
+export function cajaEmpaquetado(c) { return geometriaCadena(c).caja; }
 
 // ----- Regiones y colocacion -----
 const enRect = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
@@ -344,6 +295,78 @@ export function empaquetar(items, regiones, prefer, { paso = 4, holgura = 2, blo
   return { colocadas, sin };
 }
 
+// Colocacion por filas (citosol, membrana y bandas). Cada fila es una franja horizontal de altura H y todas sus
+// cadenas comparten la misma y. En cada tramo libre de la fila (sin organulos, rotulos ni bordes) las cadenas
+// se reparten a partes iguales: ancho = (tramo - huecos) / n, siempre >= su ranura. Una familia nueva abre su
+// rotulo en una franja de ALTURA_ROTULO sobre la fila. items: [{ id, n, familia }] en orden de colocacion.
+// Determinista. Devuelve { pos: Map id -> {x, y, w, h, region}, rotulos: [{fam, x, y}], sin: [ids] }.
+export function colocarFilas(items, region, ranura, { y0, y1, x0, x1, bloqueos = [], rotulos = true, m = 4 }) {
+  const { H, gap } = ranura;
+  // Las cajas (ranura + margen m) deben caer dentro de la region: el tramo libre se recorta m a cada lado
+  const libreP = (x, y) => region.dentro(x, y) && region.dentro(x + m, y) && region.dentro(x - m, y) && region.dentro(x, y + m) && region.dentro(x, y - m);
+  const bloqueado = (a, b, c, d) => bloqueos.some((r) => a < r.x1 + 3 && r.x0 < c + 3 && b < r.y1 + 3 && r.y0 < d + 3);
+  const tramos = (Y) => {
+    const out = [];
+    let a = null;
+    for (let x = x0; x <= x1; x += 2) {
+      let ok = !bloqueado(x, Y, x + 2, Y + H);
+      for (let t = 0; t <= H && ok; t += H / 4) ok = libreP(x, Y + t);
+      if (ok && a === null) a = x;
+      if (!ok && a !== null) { if (x - a >= 40 + 2 * m) out.push([a + m, x - m]); a = null; }
+    }
+    if (a !== null && x1 - a >= 40 + 2 * m) out.push([a + m, x1 - m]);
+    return out;
+  };
+  // Una fila solo recibe cadenas de UNA familia (la siguiente familia empieza en una fila nueva): asi las
+  // familias son bloques contiguos (ninguna fila de otra familia queda entre dos filas de la misma)
+  const filaEn = (Y, pend) => {
+    if (Y + H > y1) return [];
+    const out = [];
+    // Solo en la cuadricula del citosol (con rotulos de familia): en las franjas no hace falta y ahorra sitio
+    const fam = pend.length ? pend[0].familia : null;
+    let run = pend.length;
+    if (rotulos) { run = 0; while (run < pend.length && pend[run].familia === fam) run++; }
+    const cola = pend.slice(0, run);
+    for (const [a, b] of tramos(Y)) {
+      let n = 0, need = 0;
+      while (out.length + n < cola.length) {
+        const nuevo = need + ranura.W[claseDe(cola[out.length + n].n)] + (n ? gap : 0);
+        if (nuevo > b - a) break;
+        need = nuevo; n++;
+      }
+      if (!n) continue;
+      const w = (b - a - (n - 1) * gap) / n;
+      for (let i = 0; i < n; i++) out.push({ it: cola[out.length], x: a + i * (w + gap), w });
+    }
+    return out;
+  };
+  const pos = new Map();
+  const rot = [];
+  const vistos = new Set();
+  const pend = items.slice();
+  let Y = y0;
+  while (pend.length && Y + H <= y1) {
+    let Yt = Y;
+    let fila = filaEn(Y, pend);
+    if (rotulos && fila.some((f) => !vistos.has(f.it.familia))) {
+      Yt = Y + ALTURA_ROTULO;
+      fila = filaEn(Yt, pend);
+    }
+    if (!fila.length) {
+      // Si la familia no cabe en esta fila (tramos estrechos), se pasa a la fila siguiente sin mezclar familias
+      Y += 2;
+      continue;
+    }
+    for (const f of fila) {
+      if (rotulos && !vistos.has(f.it.familia)) { vistos.add(f.it.familia); rot.push({ fam: f.it.familia, x: f.x, y: Yt - 3 }); }
+      pos.set(f.it.id, { x: f.x + f.w / 2, y: Yt + H / 2, w: f.w, h: H, region: region.id });
+    }
+    pend.splice(0, fila.length);
+    Y = Yt + H + gap;
+  }
+  return { pos, rotulos: rot, sin: pend.map((it) => it.id) };
+}
+
 // Comprueba las 4 esquinas y el centro de la caja con la pertenencia de la region.
 function dentroCaja(reg, x, y, hw, hh) {
   const pts = [[x - hw, y - hh], [x + hw, y - hh], [x - hw, y + hh], [x + hw, y + hh], [x, y - hh], [x, y + hh], [x - hw, y], [x + hw, y]];
@@ -404,42 +427,6 @@ export const PRINCIPALES = [
 const CLAVES_PRINCIPALES = new Set(PRINCIPALES.map(([a, b]) => [a, b].sort().join("|")));
 export function esPrincipal(de, a) { return CLAVES_PRINCIPALES.has([de, a].sort().join("|")); }
 
-// Resolucion de niveles por foco + contexto (pura).
-// items: [{ id, sel, cajaDe(nivel) -> {x0,y0,x1,y1} en mundo }]. nivel: nivel de detalle de la camara.
-// - Base: cada cadena reserva su caja de nivel 0 (sin etiqueta de nivel) o 1; las cajas de base no se solapan
-//   entre si (empaquetado). Solo se expande a un nivel mayor si cabe en el hueco libre.
-// - Foco: la cadena seleccionada va a su nivel pedido; las vecinas cuya caja de base pisa la suya se ocultan.
-// Devuelve { niveles: Map id -> nivel, ocultas: Set id }.
-export function resolverNiveles(items, nivel, margen = 2) {
-  const base = nivel >= 1 ? 1 : 0;
-  const solapa = (a, b) => a.x0 < b.x1 + margen && b.x0 < a.x1 + margen && a.y0 < b.y1 + margen && b.y0 < a.y1 + margen;
-  const orden = [...items].sort((a, b) => (b.sel - a.sel) || (b.clave - a.clave) || (a.id < b.id ? -1 : 1));
-  const niveles = new Map();
-  const cajas = new Map();
-  const ocultas = new Set();
-  for (const it of orden) { niveles.set(it.id, base); cajas.set(it.id, it.cajaDe(base)); }
-  const foco = orden.find((it) => it.sel);
-  if (foco) {
-    const n = nivel;
-    niveles.set(foco.id, n);
-    cajas.set(foco.id, foco.cajaDe(n));
-    for (const it of orden) {
-      if (it === foco) continue;
-      if (solapa(cajas.get(it.id), cajas.get(foco.id))) { ocultas.add(it.id); cajas.delete(it.id); }
-    }
-  }
-  for (const it of orden) {
-    if (ocultas.has(it.id) || (foco && it === foco) || nivel <= base) continue;
-    for (let n = nivel; n > base; n--) {
-      const c = it.cajaDe(n);
-      let libre = true;
-      for (const [id, b] of cajas) if (id !== it.id && solapa(b, c)) { libre = false; break; }
-      if (libre) { niveles.set(it.id, n); cajas.set(it.id, c); break; }
-    }
-  }
-  return { niveles, ocultas };
-}
-
 // Modelo de cadenas: cadenas, colocacion (niveles 1 y 2), relaciones entre cadenas con su punto de union.
 // rutas: modelo.rutas (con familia y regulacionClasif); relaciones: data/relaciones.json.
 export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb9c9", reservas2 = [] }) {
@@ -455,15 +442,46 @@ export function construirCadenas({ rutas, relaciones, colorFamilia = () => "#aeb
   });
   // La banda "Sin ubicacion" solo se dibuja si alguna cadena cae en ella (y su rotulo solo reserva sitio entonces)
   const sinUbicacion = lista.some((c) => c.zona === "sin-ubicacion");
-  const r1 = empaquetar(itemsDe(lista), regionesNivel1(), (it) => preferenciaNivel1(it.zona), { bloqueos: cajasEtiquetas({ sinUbicacion }) });
+  // Grupos por filas: citosol (con rotulos de familia), membrana plasmatica y las dos subzonas de la banda exterior
+  const porFam = (conjunto) => [...conjunto].sort((a, b) => ORDEN_FAMILIAS.indexOf(a.familia) - ORDEN_FAMILIAS.indexOf(b.familia)
+    || ("CBA".indexOf(claseDe(b.n)) - "CBA".indexOf(claseDe(a.n))) || (a.id < b.id ? -1 : 1));
+  const etiqR = cajasEtiquetas({ sinUbicacion });
+  // Solo los rotulos que estan en el citosol bloquean sus filas (los de un organulo caen dentro de el)
+  const etiqCit = etiqR.filter((b) => dentroCompartimento("citosol", (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2));
+  const dentroDe = (comp) => ({ id: comp, dentro: (x, y) => dentroCompartimento(comp, x, y) });
+  const grupos = [
+    { zona: "citosol", reg: dentroDe("citosol"), y0: CELULA.y0 + 4, y1: CELULA.y1 - 4, x0: CELULA.x0 + 4, x1: CELULA.x1 - 4, rotulos: true },
+    { zona: "membrana-plasmatica", reg: dentroDe("membrana-plasmatica"), y0: FRANJA_PM.y0 + 34, y1: FRANJA_PM.y1 - 4, x0: FRANJA_PM.x0 + 4, x1: FRANJA_PM.x1 - 4, rotulos: false },
+    { zona: "extracelular", reg: dentroDe("extracelular"), y0: BANDA.y0 + 30, y1: BANDA_ZONAS.extracelular.y1 - 6, x0: BANDA_ZONAS.extracelular.x0 + 4, x1: BANDA_ZONAS.extracelular.x1 - 4, rotulos: false },
+    { zona: "tejidos", reg: dentroDe("tejidos"), y0: BANDA.y0 + 30, y1: BANDA.y1 - 6, x0: BANDA_ZONAS.tejidos.x0 + 4, x1: BANDA_ZONAS.tejidos.x1 - 4, rotulos: false },
+  ];
+  const pos1 = new Map();
+  const rotulosFam = [];
+  let sin1 = [];
+  const enGrupo = new Set();
+  for (const g of grupos) {
+    const items = porFam(lista.filter((c) => c.zona === g.zona));
+    if (!items.length) continue;
+    items.forEach((c) => enGrupo.add(c.id));
+    const bloqueos = g.zona === "citosol" ? etiqCit : [];
+    const r = colocarFilas(items, g.reg, RANURA[regionRanura(g.zona)], { y0: g.y0, y1: g.y1, x0: g.x0, x1: g.x1, bloqueos, rotulos: g.rotulos });
+    for (const [id, p] of r.pos) pos1.set(id, p);
+    rotulosFam.push(...r.rotulos);
+    sin1 = sin1.concat(r.sin);
+  }
+  // Resto (organulos): colocacion greedy en la caja de cada compartimento
+  const resto = lista.filter((c) => !enGrupo.has(c.id));
+  const r1 = empaquetar(itemsDe(resto), regionesNivel1(), (it) => preferenciaNivel1(it.zona), { bloqueos: etiqR });
+  for (const [id, p] of r1.colocadas) pos1.set(id, p);
+  sin1 = sin1.concat(r1.sin);
   const mito = lista.filter((c) => ZONAS_MITO.has(c.zona));
   const r2 = empaquetar(itemsDe(mito), regionesNivel2(reservas2), (it) => preferenciaNivel2(it.zona), { bloqueos: reservas2 });
   const rels = relaciones
     .filter((e) => porId.has(e.de) && porId.has(e.a) && e.de !== e.a)
     .map((e, i) => ({ i, de: e.de, a: e.a, metabolito: e.metabolito || "", tipo: e.tipo || "" }));
-  const fantasmas = colocarFantasmas(lista, r1.colocadas);
+  const fantasmas = colocarFantasmas(lista, pos1);
   const zonas = new Set(lista.map((c) => c.zona));
-  return { lista, porId, pos1: r1.colocadas, sin1: r1.sin, pos2: r2.colocadas, sin2: r2.sin, relaciones: rels, fantasmas, zonas };
+  return { lista, porId, pos1, sin1, pos2: r2.colocadas, sin2: r2.sin, relaciones: rels, fantasmas, zonas, rotulosFam };
 }
 
 // Fantasmas (compartimentos secundarios): un punto libre dentro del compartimento, sin pisar cartas
@@ -472,8 +490,8 @@ export function colocarFantasmas(lista, pos1) {
   const cajas = [];
   for (const c of lista) {
     const p = pos1.get(c.id); if (!p) continue;
-    const b = cajaEmpaquetado(c);
-    cajas.push({ x0: p.x + b.x0 - 10, x1: p.x + b.x1 + 10, y0: p.y + b.y0 - 10, y1: p.y + b.y1 + 10 });
+    const hw = (p.w ?? cajaEmpaquetado(c).x1 - cajaEmpaquetado(c).x0) / 2, hh = (p.h ?? cajaEmpaquetado(c).y1 - cajaEmpaquetado(c).y0) / 2;
+    cajas.push({ x0: p.x - hw - 10, x1: p.x + hw + 10, y0: p.y - hh - 10, y1: p.y + hh + 10 });
   }
   const etiq = cajasEtiquetas();
   const usados = [];

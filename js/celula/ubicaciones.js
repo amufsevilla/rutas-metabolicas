@@ -85,7 +85,7 @@ export const UBICACIONES = {
   "descompensacion-diabetica": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Hígado, tejido adiposo, músculo y riñón\"" },
   "diabetes-tipo-1": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Células β pancreáticas (destrucción autoinmunitaria)\"" },
   "diabetes-tipo-2": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Células β pancreáticas y tejidos periféricos (resistencia a la insulina)\"" },
-  "diabetes-mellitus-clasificacion": { primaria: "sin-ubicacion", secundarias: [], evidencia: "Tema 16: \"Sistémica (páncreas y tejidos periféricos)\": es una clasificación, no una vía" },
+  "diabetes-mellitus-clasificacion": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Sistémica (páncreas y tejidos periféricos)\": es una clasificación, no una vía" },
   "complicaciones-hiperglucemia": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Pared de arterias, riñón, retina, cristalino y sistema nervioso\"" },
   "hipoglucemia": { primaria: "tejidos", secundarias: [], evidencia: "Tema 16: \"Sistema nervioso (central y simpático) y respuesta hormonal\"" },
   "pruebas-diagnosticas-glucosa": { primaria: "extracelular", secundarias: [], evidencia: "Tema 16: \"Plasma sanguíneo y eritrocitos (hemoglobina glucosilada)\"" },

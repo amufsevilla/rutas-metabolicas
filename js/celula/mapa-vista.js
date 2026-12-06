@@ -5,7 +5,6 @@
 import { FAMILIAS } from "./mapa-modelo.js";
 import { ESCENA_CELULA, ESCENA_MITOCONDRIA, ESCENA_CELULA_MOVIL, ESCENA_MITOCONDRIA_MOVIL } from "./mapa-escenas.js";
 import { enrutar, puntoBorde } from "./mapa-enrutado.js";
-import { LOD_UMBRAL } from "./cadenas-datos.js";
 import { el, lineas, dibujarDefs, dibujarCelula, dibujarOrganulos, dibujarMitocondriaN1, dibujarMembranasN2, dibujarBlob, dibujarPildora, iconoCiclo } from "./mapa-arte.js";
 import { datosTip, areaToque } from "./tooltip.js";
 
@@ -16,13 +15,16 @@ const COMP_OCULTA = {
   mitocondriales: new Set(["matriz", "membrana-interna", "espacio-intermembrana"]),
   citoplasmaticas: new Set(["citoplasma"]),
 };
-// Tamano minimo del texto del mapa en unidades de mundo: con k = 0,66 queda en 12,5 px.
+// Tamano minimo del texto del mapa en unidades de mundo (solo el dibujo de los nodos del nivel 2).
 export const TEXTO_MUNDO = 19;
 export const K_LEGIBLE = 0.66;
 // Movil: texto de 42 unidades; con la escena entera (k ~ 0,30) queda en ~12,5 px.
 export const TEXTO_MOVIL = 42;
 export const ANCHO_MOVIL = 700;
-const KMAX = 4.2;
+// Zoom: el minimo es el encaje de la celula entera; el maximo, 100 veces ese encaje (escala logaritmica).
+export const ZOOM_MAX_REL = 100;
+// Rueda: exp(-deltaY * 0.0015) por evento (~1,16x por muesca de 100); ritmo continuo acelera el paso.
+const FACTOR_RUEDA = 0.0015;
 const MARGEN_OBST = 6;
 
 export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = () => {}, base = "", cadenas = null }) {
@@ -61,7 +63,8 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     capaNodos = el("g", { class: "capa-nodos" });
     mundo.append(capaFondo, capaAristas, capaNodos);
     svg.appendChild(mundo);
-    if (cadenas) cadenas.montar(mundo);
+    // La capa de cadenas va en coordenadas de pantalla: se monta sobre el lienzo, no dentro de #mundo
+    if (cadenas) cadenas.montar(svg);
     nodos.clear();
     aristas.length = 0;
     pies = [];
@@ -121,7 +124,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       const m = esc.mitocondria;
       const pw = movil ? 600 : 300;
       const ph = movil ? 66 : 38;
-      const zoom = el("g", { class: "nodo nodo-zoom", tabindex: "0", role: "button", "data-accion": "mitocondria", transform: `translate(${m.x} ${m.y - m.ry - (movil ? 80 : 22)})`, "aria-label": "Abrir la mitocondria en zoom" }, [
+      const zoom = el("g", { class: "nodo nodo-zoom", tabindex: "0", role: "button", "data-accion": "mitocondria", transform: `translate(${m.x} ${m.y - m.ry - (movil ? 80 : 26)})`, "aria-label": "Abrir la mitocondria en zoom" }, [
         el("rect", { x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2, class: "pildora-zoom" }),
         el("text", { x: 0, y: movil ? 14 : 6, "text-anchor": "middle", class: "txt-zoom", text: "Mitocondria · ver zoom ▸" }),
       ]);
@@ -538,7 +541,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     aplicarFiltros();
     if (estado.sel && nodos.has(estado.sel)) resaltar(estado.sel);
     else quitarResaltado();
-    refrescarCadenas();
+    pintarBase();
   }
 
   // Movil: empuja los rotulos que se pisan hasta que no haya solapes (separacion de 14 unidades).
@@ -686,22 +689,29 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     for (const a of aristas) a.g.classList.remove("hi", "dim");
   }
 
+  // Seleccion solo por accion explicita (clic, Enter o eleccion en busqueda/menu). Seleccionar una cadena
+  // NO mueve la camara (la ventana de la ruta se abre aparte). Los nodos del nivel 2 se centran si estan fuera.
   function seleccionar(id, explicacion = null) {
     estado.sel = id;
     estado.explicacion = explicacion;
     if (cadenas) cadenas.seleccionar(id);
     actualizarAristas();
     alCambiar(resumen());
-    centrarEn(id);
+    const esCadena = !!(id && cadenas && cadenas.objetivo && cadenas.objetivo(id));
+    if (id && !esCadena) centrarEn(id);
   }
 
-  function limpiarSeleccion() {
+  // Quita la seleccion. Con restaurar (Esc) vuelve a la vista previa a la seleccion.
+  function limpiarSeleccion(restaurar = false) {
+    const previa = estado.camaraPrevia;
     if (!estado.sel && !estado.explicacion) return;
     estado.sel = null;
     estado.explicacion = null;
+    estado.camaraPrevia = null;
     if (cadenas) cadenas.seleccionar(null);
     actualizarAristas();
     alCambiar(resumen());
+    if (restaurar && previa) volarA(previa.cx, previa.cy, previa.k, 400);
   }
 
   function conexionesDibujadas(id) {
@@ -709,13 +719,56 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   }
 
   // ----- Camara: pan y zoom -----
+  // Vista con la que se dibujaron el mundo y las cadenas (base). Durante un gesto el lienzo entero (svg)
+  // y la capa de imagenes se escalan y desplazan desde esa base con una transformacion CSS: el navegador
+  // compone la capa sin repintar el mundo ni las cadenas (un cuadro = una transformacion). Si el nivel de
+  // detalle cambia o la vista sale de la zona dibujada, se redibuja en el siguiente cuadro (una vez como mucho).
+  // Al asentarse (120 ms sin eventos) se redibuja con la vista final (pintarBase).
+  let vistaBase = null;
+  let cuadroRedibujo = 0;
+  const capaMol = svg.parentElement ? svg.parentElement.querySelector(".capa-mol") : null;
+  function pintarBase() {
+    if (!mundo) return;
+    const v = estado.vista;
+    if (cuadroRedibujo) { cancelAnimationFrame(cuadroRedibujo); cuadroRedibujo = 0; }
+    svg.style.transform = "";
+    if (capaMol) capaMol.style.transform = "";
+    mundo.setAttribute("transform", `matrix(${v.k} 0 0 ${v.k} ${v.tx} ${v.ty})`);
+    // Rotulos del arte (zonas, organulos, pildora): se desvanecen al acercarse (CSS usa --zr)
+    const zr = kMin > 0 ? v.k / kMin : 1;
+    const cerca = zr > 2.2;
+    if (svg.dataset.zr !== zr.toFixed(2)) { svg.dataset.zr = zr.toFixed(2); svg.style.setProperty("--zr", svg.dataset.zr); }
+    if (svg.classList.contains("zoom-cerca") !== cerca) svg.classList.toggle("zoom-cerca", cerca);
+    // Arte de fondo: al acercarse se desvanece (sin saturar el lienzo con un color plano) y deja de desenfocarse
+    const profundo = zr > 4;
+    if (svg.classList.contains("zoom-profundo") !== profundo) svg.classList.toggle("zoom-profundo", profundo);
+    const fondo = Math.max(0.18, Math.min(1, 1 - (zr - 2) * 0.3));
+    if (capaFondo && capaFondo.dataset.op !== fondo.toFixed(2)) { capaFondo.dataset.op = fondo.toFixed(2); capaFondo.style.opacity = capaFondo.dataset.op; }
+    if (cadenas) refrescarCadenas();
+    vistaBase = { k: v.k, tx: v.tx, ty: v.ty, tier: cadenas ? cadenas.nivelPara(v.k) : 0 };
+    aplicarPastillas();
+  }
+
   function aplicarVista(avisar = true) {
     const v = estado.vista;
-    if (mundo) mundo.setAttribute("transform", `matrix(${v.k} 0 0 ${v.k} ${v.tx} ${v.ty})`);
-    if (cadenas && mundo) { const { w, h } = tamano(); cadenas.actualizar(v, w, h); }
-    if (mundo) aplicarPastillas();
-    // Durante un gesto no se actualizan paneles ni miniatura (se hace al asentarse)
-    if (avisar && !(cadenas && cadenas.estado().gesto)) alCambiar(resumen());
+    if (!mundo) return;
+    if (cadenas && cadenas.gesto()) {
+      if (!vistaBase) pintarBase();
+      const s = v.k / vistaBase.k;
+      const ox = v.tx - s * vistaBase.tx, oy = v.ty - s * vistaBase.ty;
+      const t = `matrix(${s} 0 0 ${s} ${ox} ${oy})`;
+      svg.style.transform = t;
+      if (capaMol) capaMol.style.transform = t;
+      const { w, h } = tamano();
+      const m = cadenas.margenCobertura(w, h);
+      const cubre = -ox / s >= -m && (w - ox) / s <= w + m && -oy / s >= -m && (h - oy) / s <= h + m;
+      if ((!cubre || cadenas.nivelPara(v.k) !== vistaBase.tier) && !cuadroRedibujo) {
+        cuadroRedibujo = requestAnimationFrame(() => { cuadroRedibujo = 0; pintarBase(); });
+      }
+      return;   // durante un gesto no se actualizan paneles ni miniatura (se hace al asentarse)
+    }
+    pintarBase();
+    if (avisar) alCambiar(resumen());
   }
 
   // Pastillas de metabolito de la capa de estructuras: en reposo solo en nivel 2+ y a <= 200 px del centro;
@@ -724,7 +777,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (cadenas && cadenas.estado().gesto) return;   // durante un gesto no se tocan (se hace al asentarse)
     const v = estado.vista;
     const { w, h } = tamano();
-    const nivel2 = v.k >= LOD_UMBRAL[1];
+    const nivel2 = v.k >= 2.0;   // umbral de las pastillas de la escena mitocondrial (antes LOD_UMBRAL)
     for (const pg of capaAristas.querySelectorAll("g.pastilla")) {
       const hi = pg.parentNode?.classList.contains("hi");
       const sx = Number(pg.dataset.x) * v.k + v.tx - w / 2;
@@ -739,9 +792,10 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function volarA(cx, cy, k, ms = 650) {
     const { w, h } = tamano();
     const v = estado.vista;
-    const kk = Math.max(kMin, Math.min(KMAX, k));
+    const kk = Math.max(kMin, Math.min(kMax(), k));
     const destino = { k: kk, tx: w / 2 - cx * kk, ty: h / 2 - cy * kk };
     const id = ++vueloId;
+    paraCamara();
     marcarManual();
     const reducido = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducido || ms <= 0 || typeof requestAnimationFrame !== "function") {
@@ -758,6 +812,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       v.k = origen.k + (destino.k - origen.k) * e;
       v.tx = origen.tx + (destino.tx - origen.tx) * e;
       v.ty = origen.ty + (destino.ty - origen.ty) * e;
+      gestoActivo();
       aplicarVista(u >= 1);
       if (u < 1) requestAnimationFrame(paso);
     };
@@ -769,7 +824,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   function ajustarA(k, cx, cy) {
     const { w, h } = tamano();
     const v = estado.vista;
-    v.k = Math.max(kMin, Math.min(KMAX, k));
+    v.k = Math.max(kMin, Math.min(kMax(), k));
     v.tx = w / 2 - cx * v.k;
     v.ty = h / 2 - cy * v.k;
     aplicarVista();
@@ -784,20 +839,23 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     const { w, h } = tamano();
     // Marco que incluye el arte: en el nivel 2 la membrana y la matriz sobresalen 20 y 40 unidades
     // (en el nivel 1 incluye el halo de la celula, 22 unidades a cada lado)
+    // Nivel 1: la celula y, debajo, la banda exterior (sangre y tejidos) con sus cadenas
+    const yIni = esc.nivel === 1 ? esc.celula.y - 22 : 0;
+    const yAlto = esc.nivel === 1 ? (esc.area && esc.area.bandaY !== undefined ? esc.area.h - 8 : esc.celula.y + esc.celula.h + 22) : 0;
     const marco = esc.nivel === 1
-      ? { ancho: esc.celula.w + 44, alto: esc.celula.h + 44, cx: esc.celula.x + esc.celula.w / 2, cy: esc.celula.y + esc.celula.h / 2 }
+      ? { ancho: esc.celula.w + 44, alto: yAlto - yIni, cx: esc.celula.x + esc.celula.w / 2, cy: (yIni + yAlto) / 2 }
       // cy se sube 40 unidades: la escena baja y deja libre el borde superior (barra de tejidos)
       : { ancho: esc.ancho + 40, alto: esc.alto + 40 - (esc.membranas.externa - 160), cx: esc.ancho / 2, cy: (esc.membranas.externa - 160 + esc.alto + 40) / 2 - 40 };
     const { ancho, alto, cx, cy } = marco;
     const encaje = Math.min(w / ancho, h / alto) * 0.96;
-    if (estado.movil) {
-      kMin = Math.max(0.2, encaje * 0.9);
-      ajustarA(encaje, cx, cy);
-      return;
-    }
-    kMin = Math.min(0.4, encaje);
-    ajustarA(Math.max(encaje, K_LEGIBLE), cx, cy);
+    // Vista inicial = minimo de zoom = la celula entera encajada; el maximo es ZOOM_MAX_REL veces ese encaje
+    kMin = encaje;
+    ajustarA(encaje, cx, cy);
   }
+  function kMax() { return kMin * ZOOM_MAX_REL; }
+
+  // Relacion de zoom respecto al encaje (x1 = vista inicial); la usa el indicador
+  const relZoom = (k) => (kMin > 0 ? k / kMin : 1);
 
   function verTodo() { escenaInicial(); }
 
@@ -816,25 +874,70 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     }
   }
 
-  function zoom(factor, cx, cy) {
-    marcarManual();
+  // Camara con inercia: los gestos fijan un destino (cam.destino) y un easing por fotograma lo alcanza
+  // (~150 ms). El destino se acota: al menos un 25 % del recinto celular queda visible.
+  const cam = { destino: null, raf: 0, ultimaRueda: 0 };
+  const movimientoReducido = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function recinto() {
+    const esc = escenaDe(estado.escena);
+    return esc.nivel === 1
+      ? { x0: esc.celula.x, y0: esc.celula.y, x1: esc.celula.x + esc.celula.w, y1: esc.celula.y + esc.celula.h }
+      : { x0: 0, y0: 0, x1: esc.ancho, y1: esc.alto };
+  }
+  function acotar(d) {
     const { w, h } = tamano();
+    const r = recinto();
+    const lo = (ancho, x0, k) => 0.25 * ancho - x0 * k;   // tx minimo: el recinto no sale por la izquierda
+    d.tx = Math.min(Math.max(d.tx, lo(w, r.x1, d.k)), 0.75 * w - r.x0 * d.k);
+    d.ty = Math.min(Math.max(d.ty, lo(h, r.y1, d.k)), 0.75 * h - r.y0 * d.k);
+    return d;
+  }
+  function arrancar() { if (!cam.raf) cam.raf = requestAnimationFrame(paso); }
+  function paso() {
+    cam.raf = 0;
+    const d = cam.destino;
+    if (!d) return;
     const v = estado.vista;
-    const px = cx ?? w / 2;
-    const py = cy ?? h / 2;
-    const nk = Math.max(kMin, Math.min(KMAX, v.k * factor));
-    const f = nk / v.k;
-    v.tx = px - (px - v.tx) * f;
-    v.ty = py - (py - v.ty) * f;
-    v.k = nk;
-    aplicarVista();
+    const f = movimientoReducido() ? 1 : 0.35;
+    v.k += (d.k - v.k) * f;
+    v.tx += (d.tx - v.tx) * f;
+    v.ty += (d.ty - v.ty) * f;
+    const fin = Math.abs(d.k - v.k) < d.k * 1e-3 && Math.abs(d.tx - v.tx) < 0.5 && Math.abs(d.ty - v.ty) < 0.5;
+    if (fin) { Object.assign(v, d); cam.destino = null; }
+    gestoActivo();
+    aplicarVista(fin);
+    if (!fin) cam.raf = requestAnimationFrame(paso);
+  }
+  function paraCamara() { cam.destino = null; cancelAnimationFrame(cam.raf); cam.raf = 0; }
+  // Destino de zoom con ancla en pantalla (px, py): el punto del mundo bajo el ancla no se mueve
+  function apuntar(nk, px, py) {
+    marcarManual();
+    vueloId++;
+    const base = cam.destino || estado.vista;
+    nk = Math.max(kMin, Math.min(kMax(), nk));
+    const f = nk / base.k;
+    cam.destino = acotar({ k: nk, tx: px - (px - base.tx) * f, ty: py - (py - base.ty) * f });
+    arrancar();
+  }
+  // Zoom por factor respecto del destino actual (ancla por defecto: centro del lienzo)
+  function zoom(factor, cx, cy) {
+    const { w, h } = tamano();
+    const base = cam.destino || estado.vista;
+    apuntar(base.k * factor, cx ?? w / 2, cy ?? h / 2);
   }
 
   function pan(dx, dy) {
+    const base = cam.destino || estado.vista;
     marcarManual();
-    estado.vista.tx += dx;
-    estado.vista.ty += dy;
-    aplicarVista();
+    vueloId++;
+    cam.destino = acotar({ k: base.k, tx: base.tx + dx, ty: base.ty + dy });
+    arrancar();
+  }
+  // Vista actual como centro del mundo y escala (para volver a ella con Esc)
+  function camaraActual() {
+    const { w, h } = tamano();
+    const v = estado.vista;
+    return { cx: (w / 2 - v.tx) / v.k, cy: (h / 2 - v.ty) / v.k, k: v.k };
   }
 
   // Gesto (rueda, pinza, arrastre): la capa de cadenas pasa a modo reducido; al asentarse (120 ms sin
@@ -844,10 +947,13 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (!cadenas || !mundo) return;
     if (!mundo.classList.contains("gesto-mundo")) mundo.classList.add("gesto-mundo");
     cadenas.setGesto(true);
+    svg.classList.add("en-gesto");
     clearTimeout(finGesto);
     finGesto = setTimeout(() => {
       mundo.classList.remove("gesto-mundo");
-      cadenas.setGesto(false);                                   // dibujo completo de las cadenas
+      cadenas.setGesto(false);
+      svg.classList.remove("en-gesto");
+      pintarBase();                                              // dibujo completo de mundo y cadenas (al asentarse)
       setTimeout(() => { aplicarPastillas(); alCambiar(resumen()); }, 0);   // paneles, en otra tarea
     }, 120);
   }
@@ -856,6 +962,7 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   svg.addEventListener("pointerdown", (e) => {
     marcarManual();
     vueloId++;
+    paraCamara();
     punteros.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     arrastrado = false;
     if (punteros.size === 2) {
@@ -875,10 +982,10 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     if (punteros.size === 2 && pinza) {
       const [a, b] = [...punteros.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      const rect = svg.getBoundingClientRect();
+      const rect = tamano();   // en cache: el svg puede llevar la transformacion del gesto
       const cx = (a.x + b.x) / 2 - rect.left;
       const cy = (a.y + b.y) / 2 - rect.top;
-      const nk = Math.max(kMin, Math.min(KMAX, pinza.k * (d / pinza.d)));
+      const nk = Math.max(kMin, Math.min(kMax(), pinza.k * (d / pinza.d)));
       const v = estado.vista;
       const f = nk / v.k;
       v.tx = cx - (cx - v.tx) * f;
@@ -898,13 +1005,24 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
   };
   svg.addEventListener("pointerup", fin);
   svg.addEventListener("pointercancel", fin);
+  // Rueda: factor proporcional a deltaY (exp(-deltaY * 0,0015)), acotado por evento a 0,8-1,25.
+  // Scroll continuo (eventos a menos de 120 ms) acelera el paso, para recorrer el rango deprisa.
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
-    marcarManual();
     gestoActivo();
+    const ahora = performance.now();
+    const rapido = ahora - cam.ultimaRueda < 120;
+    cam.ultimaRueda = ahora;
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const factor = Math.min(1.25, Math.max(0.8, Math.exp(-dy * (rapido ? 1.6 : 1) * FACTOR_RUEDA)));
     const rect = tamano();   // en cache (sin forzar disposicion en cada rueda)
-    zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
+    zoom(factor, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
+  // Doble clic (o doble toque): zoom 2x en ese punto (no es un vuelo)
+  svg.addEventListener("dblclick", (e) => {
+    const rect = tamano();
+    zoom(2, e.clientX - rect.left, e.clientY - rect.top);
+  });
   svg.addEventListener("click", (e) => {
     if (e.target === svg || e.target.closest?.(".capa-fondo")) {
       if (!arrastrado && estado.sel) limpiarSeleccion();
@@ -917,7 +1035,10 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     else if (e.key === "ArrowRight") { e.preventDefault(); pan(-paso, 0); }
     else if (e.key === "ArrowUp") { e.preventDefault(); pan(0, paso); }
     else if (e.key === "ArrowDown") { e.preventDefault(); pan(0, -paso); }
-    else if (e.key === "Escape") { limpiarSeleccion(); }
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoom(1.5); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoom(1 / 1.5); }
+    else if (e.key === "0" || e.key === "Home") { e.preventDefault(); paraCamara(); escenaInicial(); }
+    else if (e.key === "Escape") { limpiarSeleccion(true); }
   });
 
   // ----- Escenas -----
@@ -980,6 +1101,8 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
       sel: estado.sel,
       vista: { ...estado.vista },
       kMin,
+      kMax: kMax(),
+      zoomRel: relZoom(estado.vista.k),
       movil: estado.movil,
       conexiones: estado.sel ? conexionesDibujadas(estado.sel) : [],
       familiasOff: [...estado.familiasOff],
@@ -1006,6 +1129,9 @@ export function crearVista({ svg, modelo, alCambiar = () => {}, alFueraMapa = ()
     escenaInicial,
     zoom,
     pan,
+    camaraActual,
+    apuntar,
+    limpiarSeleccion,
     seleccionar,
     limpiarSeleccion,
     centrarEn,

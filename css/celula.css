@@ -158,9 +158,18 @@ a { color: var(--acento); }
 .migas-btn, .migas span { min-height: 36px; display: inline-flex; align-items: center; padding: 0 6px; border: 0; background: none; border-radius: 8px; color: var(--texto-2); }
 .migas span[aria-current] { color: var(--texto); font-weight: 650; }
 .migas-btn:hover { background: var(--panel-2); }
+/* Cada parte de las migas se recorta con puntos suspensivos (el texto completo va en el globo) */
+.migas li { overflow: hidden; }
+.migas-btn, .migas-txt { display: inline-block; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.migas li.migas-fin { flex: 0 1 auto; }
+/* Ultima miga (la ubicacion actual): se recorta con puntos suspensivos, nunca a mitad de palabra sin marca */
+.migas li > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .lienzo-caja { position: relative; flex: 1 1 auto; min-height: 380px; overflow: hidden; background: var(--fondo-mapa); margin: 6px 0 0; }
 #lienzo { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
 #lienzo:active { cursor: grabbing; }
+/* Gesto (rueda, pinza, paneo, vuelo): el lienzo se escala/desplaza entero como una sola capa compuesta */
+#lienzo { transform-origin: 0 0; }
+#lienzo.en-gesto { will-change: transform; }
 
 /* Controles de zoom: en la fila de migas (no tapan el mapa) */
 .zoom { display: flex; flex-direction: row; gap: 6px; flex: 0 0 auto; }
@@ -206,7 +215,7 @@ a { color: var(--acento); }
   .lienzo-caja.mini-on .minimapa { display: block; left: 12px; bottom: 12px; width: 124px; height: 82px; }
 }
 
-.escala { position: absolute; right: 14px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--texto-2); z-index: 4; pointer-events: none; }
+.escala { position: absolute; right: 14px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; font-weight: 600; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; padding: 4px 9px; z-index: 4; pointer-events: none; box-shadow: var(--sombra); }
 #escala-barra { display: block; height: 4px; background: var(--texto-2); border-radius: 2px; }
 
 /* Contexto tisular: en la barra de migas (no tapa el lienzo) */
@@ -318,6 +327,13 @@ a { color: var(--acento); }
 .zona-ext { fill: var(--texto-2); opacity: 0.85; }
 .zona-cit { fill: var(--texto-2); font-style: italic; }
 .zona-mem { font-weight: 650; fill: var(--mc-0); }
+/* Rotulos del arte y pildora 'Mitocondria · ver zoom': se desvanecen al acercar (--zr = zoom relativo, ver mapa-vista.js).
+   Asi no tapan las cadenas ni crecen hasta cubrir la pantalla. */
+#lienzo .zona, #lienzo .zona-org, #lienzo .zona-fuera, #lienzo .nodo-zoom { opacity: clamp(0, calc((2.6 - var(--zr, 1)) / 0.6), 1); }
+#lienzo.zoom-cerca .zona, #lienzo.zoom-cerca .zona-org, #lienzo.zoom-cerca .zona-fuera, #lienzo.zoom-cerca .nodo-zoom { pointer-events: none; }
+/* Movil: los nombres de los organulos y de la matriz aparecen al acercarse (a la vista entera, con texto de
+   42 unidades, pisan las formas y las cadenas); el nombre de la celula y de la mitocondria se queda */
+#lienzo.movil .zona-org, #lienzo.movil .zona-mit { opacity: calc(clamp(0, (var(--zr, 1) - 1.5) / 0.5, 1) * clamp(0, (2.6 - var(--zr, 1)) / 0.6, 1)); }
 :root[data-tema="claro"] .zona-mem { fill: #2a64ad; }
 .pildora-zoom { fill: var(--acento-suave); stroke: var(--acento); stroke-width: 2; }
 .txt-zoom { font-size: 18px; font-weight: 650; fill: var(--texto); }
@@ -516,6 +532,8 @@ a { color: var(--acento); }
 /* ----- Cadenas de las rutas (capa de cadenas, js/celula/cadenas-capa.js) ----- */
 .capa-mol { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: 0 0; }
 .capa-mol .cad-mol { position: absolute; object-fit: contain; background: #ffffff; border-radius: 4px; box-sizing: border-box; padding: 2px; }
+/* Losa con el nombre del compuesto (sin imagen): mismo tamano que la estructura */
+.capa-mol .cad-losa { display: flex; align-items: center; justify-content: center; text-align: center; background: var(--panel-2); color: var(--texto); border: 1px solid var(--linea); font-weight: 600; line-height: 1.1; overflow: hidden; padding: 2px; overflow-wrap: anywhere; }
 .capa-cadenas .cad { cursor: pointer; transition: opacity 0.18s; }
 .capa-cadenas .cad-linea { stroke-linecap: round; stroke-linejoin: round; }
 .capa-cadenas .cad-punto { stroke: var(--fondo-mapa); stroke-width: 0.6; }
@@ -532,7 +550,7 @@ a { color: var(--acento); }
 .capa-cadenas.gesto .cad-fantasmas, .capa-cadenas.gesto .cad-rel .rel-pastilla, .capa-cadenas.gesto .cad-panel, .capa-cadenas.gesto .tip-hit { display: none; }
 .capa-cadenas.gesto .cad-rel { opacity: 0.6; }
 /* Gesto activo: el arte de fondo tampoco se rasteriza con filtros (halos y sombras) ni con textos de zona */
-#mundo.gesto-mundo [filter] { filter: none !important; }
+#mundo.gesto-mundo [filter], #mundo.gesto-mundo .nodo, #mundo.gesto-mundo .nodo .caja, #mundo.gesto-mundo .nodo.forma-chip { filter: none !important; }
 #mundo.gesto-mundo .halo-celula, #mundo.gesto-mundo .mito-halo, #mundo.gesto-mundo .envoltura-halo, #mundo.gesto-mundo .org-rer-halo, #mundo.gesto-mundo .banda-zona, #mundo.gesto-mundo .fantasma { display: none; }
 .capa-cadenas .cad-losa { font-size: 5.6px; fill: var(--texto); }
 .capa-cadenas .cad-glifo { stroke-width: 1.3; stroke-linejoin: round; opacity: 0.85; }
@@ -542,20 +560,22 @@ a { color: var(--acento); }
 .capa-cadenas .cad-enlace:focus-visible { outline: none; }
 .capa-cadenas .cad-enlace:focus-visible text { fill: var(--texto); }
 /* Conexiones entre cadenas: trazo y guion de ancho fijo en pantalla (non-scaling-stroke, atributo del trazo) */
-.capa-cadenas .cad-rel path { fill: none; stroke: var(--rel); stroke-width: 1px; stroke-dasharray: 5 4; opacity: 0.45; }
-.capa-cadenas .cad-rel path.hi { stroke: var(--acento); stroke-width: 2px; opacity: 1; }
+/* Conexiones (solo con una cadena seleccionada): 1,5 px, una punta de 10 px; trazo ortogonal con esquinas */
+.capa-cadenas .cad-rel path { fill: none; stroke: var(--acento); stroke-width: 1.5px; stroke-linejoin: round; opacity: 0.9; }
+.capa-cadenas .cad-rel path.hi { stroke: var(--acento); stroke-width: 1.5px; opacity: 0.9; }
+/* Hover de una cadena: solo un contorno suave (y el globo); no selecciona */
+.capa-cadenas .cad:hover > .cad-hit { stroke: var(--acento); stroke-width: 1px; stroke-opacity: 0.55; fill: transparent; }
+.capa-cadenas .cad-marca { stroke: var(--fondo-mapa); stroke-width: 0.6px; }
 .capa-cadenas .rel-pill-caja { fill: var(--nodo-fondo); stroke: var(--acento); stroke-width: 0.8; }
 .capa-cadenas .rel-pill-txt { fill: var(--texto); font-family: var(--fuente); }
 .capa-cadenas .rel-pastilla .rel-pill-caja { stroke-width: 0.8; }
 .capa-cadenas .rel-pastilla.hi .rel-pill-caja { stroke-width: 1.4; }
-.capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.38; }
-.capa-cadenas.con-sel .cad-rel path:not(.hi) { opacity: 0.1; }
+.capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.35; }
 .capa-cadenas .cad.sel .cad-linea { stroke-width: 3.2; }
 .capa-cadenas .cad.sel .cad-pastilla, .capa-cadenas .cad.sel .cad-carta { stroke-width: 2.4; }
 .capa-cadenas .cad:focus-visible { outline: none; }
 
 .capa-cadenas .cad-panel { fill: var(--panel); fill-opacity: 0.94; stroke-width: 1.6; }
-.capa-cadenas.con-sel .cad:not(.sel) { opacity: 0.5; }
 .capa-cadenas .cad-hit { fill: transparent; pointer-events: all; }
 
 /* ---------- Rotulos completos (js/celula/tooltip.js) ---------- */
@@ -643,3 +663,67 @@ a { color: var(--acento); }
 .fantasma-enlace { stroke-width: 1.8; stroke-linecap: round; }
 .fantasma:focus { outline: none; }
 .fantasma:focus .fantasma-anillo, .fantasma:hover .fantasma-anillo { stroke-width: 4; }
+
+/* ----- Ventana de detalle de una cadena (js/celula/popup.js) -----
+   Dialogo centrado (max 880 px, 80 vh) con fondo atenuado; en el movil, hoja inferior (85 vh). El mapa
+   queda inerte detras. La entrada dura <= 150 ms y se desactiva con movimiento reducido. */
+.popup-fondo { position: fixed; inset: 0; z-index: 60; background: rgba(4, 8, 14, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.popup-fondo[hidden] { display: none; }
+.popup { position: relative; width: min(880px, 100%); max-height: 80vh; overflow-x: hidden; overflow-y: auto; background: var(--panel); color: var(--texto); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); padding: 20px 22px 18px; box-sizing: border-box; animation: popEntrada 0.15s ease-out; }
+@keyframes popEntrada { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .popup { animation: none; } }
+.popup:focus { outline: none; }
+.popup-x { position: absolute; right: 8px; top: 8px; min-width: 40px; min-height: 40px; border: 0; background: transparent; color: var(--texto); font-size: 24px; line-height: 1; border-radius: 8px; }
+.popup-x:hover { background: var(--panel-2); }
+.popup-cab h2 { margin: 4px 26px 4px 0; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.popup-cab h2:focus { outline: none; }
+.popup-fam { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-2); }
+.popup-fam::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fam); }
+.popup-meta, .popup-resumen { margin: 4px 0; font-size: 14px; color: var(--texto-2); }
+.popup-cols { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; margin: 8px 0 4px; }
+.popup h3 { font-size: 15px; margin: 16px 0 8px; }
+.popup-cadena { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 4px; }
+.popup-paso { margin: 0; width: 96px; display: flex; flex-direction: column; align-items: center; position: relative; }
+.popup-img { width: 88px; height: 88px; object-fit: contain; background: #fff; border-radius: 8px; }
+.popup-losa { width: 88px; height: 88px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--linea); box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; line-height: 1.15; font-weight: 600; text-align: center; color: var(--texto); overflow: hidden; overflow-wrap: anywhere; }
+.popup-paso figcaption { font-size: 12px; text-align: center; line-height: 1.2; max-width: 96px; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.popup-num { position: absolute; top: -6px; left: 0; background: var(--nodo-fondo); color: var(--texto); border: 1px solid var(--acento); border-radius: 10px; font-size: 11px; padding: 0 6px; line-height: 16px; }
+.popup-flecha { display: flex; flex-direction: column; align-items: center; width: 92px; font-size: 11px; padding-top: 22px; }
+.popup-glifo { font-size: 18px; color: var(--texto-2); line-height: 1; }
+.popup-enz { font-style: italic; color: var(--acento); text-align: center; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-chip { font-weight: 700; color: var(--lip); text-align: center; }
+.popup-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.popup-lista li { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 14px; }
+.popup-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.popup-signo { font-weight: 800; flex: none; }
+.popup-act .popup-signo { color: var(--act); }
+.popup-inh .popup-signo { color: var(--inh); }
+.popup-conexion { display: flex; gap: 8px; width: 100%; min-height: 44px; align-items: center; background: transparent; border: 1px solid var(--rel); border-radius: 8px; color: var(--texto); padding: 4px 10px; text-align: left; font: inherit; }
+.popup-conexion:hover { background: var(--panel-2); }
+.popup-conexion .popup-texto { flex: 1 1 auto; }
+.popup-dir { flex: none; color: var(--texto-2); }
+.popup-met { flex: none; color: var(--texto-2); font-size: 12px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-vacio { font-size: 14px; color: var(--texto-2); margin: 0; }
+.popup-acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+.popup-mapa { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--rel); background: transparent; color: var(--texto); font: inherit; }
+.popup-acciones .btn-principal { display: inline-flex; align-items: center; min-height: 44px; }
+/* Movil: hoja inferior de 85 vh con asa */
+@media (max-width: 700px) {
+  .popup-fondo { align-items: flex-end; padding: 0; }
+  .popup { width: 100%; max-height: 85vh; border-radius: 16px 16px 0 0; padding-top: 26px; }
+  .popup::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--texto-2); }
+  .popup-paso { width: 80px; }
+  .popup-img, .popup-losa { width: 72px; height: 72px; }
+  .popup-paso figcaption { max-width: 80px; }
+  .popup-flecha { width: 64px; }
+  .popup-enz { max-width: 62px; }
+}
+/* Cadena seleccionada (ventana abierta): contorno; el resto se atenua (con-sel) */
+.capa-cadenas .cad.sel > .cad-hit { stroke: var(--acento); stroke-width: 2px; stroke-opacity: 0.9; fill: transparent; }
+
+/* Arte de fondo al acercarse: trazos de ancho fijo en pantalla (no crecen con el zoom) y sin desenfoque en zoom profundo */
+#lienzo .capa-fondo * { vector-effect: non-scaling-stroke; }
+#lienzo.zoom-profundo .capa-fondo [filter] { filter: none; }
+/* Rotulos de familia del citosol y ranura de cada cadena (cuadricula ordenada por familias) */
+.capa-cadenas .cad-fam { fill: var(--texto); font-family: var(--fuente); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; opacity: 0.85; paint-order: stroke; stroke: var(--fondo-mapa); stroke-width: 2px; pointer-events: none; }
+.capa-cadenas .cad-ranura { fill: var(--panel); fill-opacity: 0.35; stroke: var(--membrana); stroke-opacity: 0.22; stroke-width: 1; pointer-events: none; }

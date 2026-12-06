@@ -151,8 +151,8 @@ export const ESCENA_MITOCONDRIA = {
   ],
 };
 
-// Variantes para el movil (lienzo estrecho): mismo contenido y mismas relaciones, pero el mundo
-// es mas alto (1500 unidades) para que los rotulos no se pisen al encajar la escena en el ancho.
+// Variantes para el movil (lienzo estrecho): mismo mundo y geometria que el escritorio; solo cambian las rutas
+// que se dibujan en reposo (mapa-vista.js encaja la escena en el ancho).
 // Un nodo cambia solo su posicion y, si hace falta, su rotulo corto ('|' parte el rotulo en lineas).
 const sobre = (base, cambios) => base.map((n) => (cambios[n.id] ? { ...n, ...cambios[n.id] } : n));
 // Movil: rutas que no se dibujan en reposo para que el mapa no se apriete. Siguen en su familia
@@ -161,15 +161,9 @@ const FUERA_MOVIL_CELULA = new Set(["transaminacion", "pirimidinas-de-novo-ump",
 const FUERA_MOVIL_MITOCONDRIA = new Set(["transaminacion", "biosintesis-aminoacidos"]);
 
 export const ESCENA_CELULA_MOVIL = {
+  // Mismo mundo, contorno de la celula, mitocondria y rotulos que el escritorio (organulos.js): las cadenas
+  // se colocan en esas coordenadas, asi que el movil no puede tener otra geometria
   ...ESCENA_CELULA,
-  ancho: 1200,
-  alto: 1500,
-  celula: { x: 20, y: 20, w: 1160, h: 1460, rx: 200 },
-  mitocondria: { x: 600, y: 760, rx: 390, ry: 350 },
-  zonas: [
-    { texto: "Membrana plasmática", x: 600, y: 58, anclaje: "middle", clase: "zona-mem" },
-    { texto: "Citoplasma", x: 600, y: 1462, anclaje: "middle", clase: "zona-cit" },
-  ],
   familias: [
     { id: "carbohidratos", x: 190, y: 170 },
     { id: "energia", x: 600, y: 170 },
