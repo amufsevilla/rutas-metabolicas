@@ -18,7 +18,7 @@ Abrir http://localhost:8000 en el navegador. Los datos se cargan con `fetch()`, 
 - `index.html`: inicio, rutas, compuestos y repaso (router por hash).
 - `celula.html`: pizarra "Célula" (mapa interactivo de la célula).
 - `data/`: temas 13-20 y relaciones (JSON).
-- `js/`: lógica de la app (`js/celula/` para el mapa).
+- `js/`: lógica de la app.
 - `css/`: estilos.
 - `assets/`: imágenes, estructuras químicas, iconos y fichas de créditos.
 - `tests/`: comprobaciones automáticas (no forman parte del sitio).
@@ -34,7 +34,7 @@ Abrir http://localhost:8000 en el navegador. Los datos se cargan con `fetch()`, 
 
 ## Créditos y licencias
 
-Los créditos completos están en la sección "Créditos y licencias" de la web (`index.html`), en `assets/extra/CREDITS.md` (imágenes de estructuras) y en `assets/celula/CREDITS.md` (pizarra "Célula").
+Los créditos completos están en la sección "Créditos y licencias" de la web (`index.html`), en `assets/extra/CREDITS.md` (imágenes de estructuras).
 
 Contenido educativo: no es consejo médico ni material oficial de la asignatura.
 

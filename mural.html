@@ -5,9 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rutas del metabolismo humano: mural</title>
 <link rel="icon" href="assets/favicon-32.png">
+<script>try{var t=localStorage.getItem("rutas-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/mural.css">
 </head>
 <body>
+  <header class="top">
+    <a class="marca" href="index.html" aria-label="Inicio: Rutas metabólicas">
+      <img src="assets/logo-192.png" alt="Logo de AMUF" width="44" height="44">
+      <span class="marca-texto">
+        <strong class="marca-titulo">Rutas metabólicas</strong>
+        <span class="marca-por">por AMUF<span class="marca-largo"> · Asociación de Medicina, Universidad Fernando III</span></span>
+      </span>
+    </a>
+    <nav class="top-nav" aria-label="Principal">
+      <a class="enlace" href="index.html#compuestos">Compuestos</a>
+      <a class="enlace" href="index.html#repaso">Repaso</a>
+      <a class="enlace" href="mural.html" aria-current="page">Mural</a>
+      <button id="btn-tema" class="btn-icono" type="button" aria-pressed="false">
+        <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.5A9 9 0 1 1 10.5 3a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>
+        <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+      </button>
+    </nav>
+  </header>
 <div id="barra">
   <span class="titulo">Mural de rutas</span>
   <button type="button" id="btn-menos" title="Alejar (-)">&minus;</button>
@@ -26,6 +46,13 @@
 <div id="popup" role="dialog" aria-live="polite"><button type="button" class="cerrar" aria-label="Cerrar">&times;</button><div id="popup-cuerpo"></div></div>
 <div id="tarjeta"><img alt="" id="tarjeta-img"><div id="tarjeta-txt"></div></div>
 <div id="aviso"></div>
+<script>
+// boton de tema: mismo comportamiento y clave que en el resto de la web
+(function(){var b=document.getElementById("btn-tema"),d=document.documentElement;
+function oscuro(){return d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+function pintar(){b.setAttribute("aria-pressed",String(oscuro()));b.setAttribute("aria-label",oscuro()?"Cambiar a tema claro":"Cambiar a tema oscuro")}
+b.addEventListener("click",function(){var n=oscuro()?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("rutas-tema",n)}catch(e){}pintar()});pintar();})();
+</script>
 <script type="module" src="js/mural.js"></script>
 </body>
 </html>

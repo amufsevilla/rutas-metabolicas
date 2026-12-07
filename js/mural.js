@@ -132,10 +132,11 @@ function zoomEn(px, py, factor) {
 
 function ajustarTodo() {
   const vw = vp.clientWidth, vh = vp.clientHeight;
-  fitK = Math.min(vw / W, vh / H) * 0.98;
+  const arriba = $('barra').offsetHeight + 16;   // la barra flotante no tapa la hoja
+  fitK = Math.min(vw / W, (vh - arriba) / H) * 0.98;
   view.k = fitK;
   view.x = (vw - W * view.k) / 2;
-  view.y = (vh - H * view.k) / 2;
+  view.y = arriba + (vh - arriba - H * view.k) / 2;
   aplicarVista();
 }
 
@@ -387,7 +388,8 @@ function configurarEventos() {
   vp.addEventListener('wheel', (e) => {
     e.preventDefault();
     const f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.12 : 0.0045));
-    zoomEn(e.clientX, e.clientY, f);
+    const r = vp.getBoundingClientRect();
+    zoomEn(e.clientX - r.left, e.clientY - r.top, f);
   }, { passive: false });
 
   vp.addEventListener('pointerdown', (e) => {
@@ -399,7 +401,8 @@ function configurarEventos() {
       tInicio = performance.now();
     } else if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
-      pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      const r = vp.getBoundingClientRect();
+      pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
       arrastre = null;
     }
   });
@@ -409,7 +412,8 @@ function configurarEventos() {
     if (ptrs.size === 2 && pellizco) {
       const [a, b] = [...ptrs.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const r = vp.getBoundingClientRect();
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
       if (pellizco.d > 0 && d > 0) {
         view.x += mx - pellizco.mx;
         view.y += my - pellizco.my;
@@ -487,6 +491,11 @@ async function iniciar() {
   ZONAS = zonas;
   INFO = info;
   for (const z of ZONAS) if (!ZONA_ID.has(z.id)) ZONA_ID.set(z.id, z);
+  // el alto real de la cabecera AMUF coloca el visor justo debajo
+  const cab = document.querySelector('header.top');
+  const medirCab = () => document.documentElement.style.setProperty('--alto-cab', cab.offsetHeight + 'px');
+  medirCab();
+  window.addEventListener('resize', medirCab);
   prepararCapas();
   configurarEventos();
   prepararBusqueda();

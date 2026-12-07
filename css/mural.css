@@ -1,6 +1,6 @@
 /* Visor del mural: solo mueve imagenes de teselas con transform. */
 html, body { margin: 0; height: 100%; background: #f3f3f1; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1d1d1d; overflow: hidden; }
-#viewport { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #fff; }
+#viewport { position: fixed; top: var(--alto-cab, 71px); left: 0; right: 0; bottom: 0; overflow: hidden; touch-action: none; cursor: grab; background: #fff; }
 #viewport.arrastrando { cursor: grabbing; }
 #viewport.sobre-zona { cursor: pointer; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -8,14 +8,14 @@ html, body { margin: 0; height: 100%; background: #f3f3f1; font-family: "Segoe U
 .teselа, .tesela { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 #hl { position: absolute; display: none; border: 3px solid #2d6fd6; background: rgba(45, 111, 214, 0.10); border-radius: 6px; pointer-events: none; }
 
-#barra { position: fixed; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,0.95); border: 1px solid #cfcfcf; border-radius: 10px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); z-index: 20; }
+#barra { position: fixed; left: 12px; top: calc(var(--alto-cab, 71px) + 10px); color: #1d1d1d; display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,0.95); border: 1px solid #cfcfcf; border-radius: 10px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); z-index: 20; }
 #barra button { font: inherit; font-size: 15px; min-width: 34px; height: 32px; border: 1px solid #bdbdbd; background: #fff; border-radius: 8px; cursor: pointer; }
 #barra button:hover { background: #f0f4ff; }
 #barra input { font: inherit; font-size: 14px; width: 260px; height: 32px; border: 1px solid #bdbdbd; border-radius: 8px; padding: 0 10px; }
 #barra .titulo { font-weight: 700; font-size: 14px; margin: 0 8px 0 4px; }
 #barra select { font: inherit; font-size: 14px; height: 32px; max-width: 190px; border: 1px solid #bdbdbd; border-radius: 8px; background: #fff; }
 @media (max-width: 600px) {
-  #barra { right: 8px; flex-wrap: wrap; left: 8px; top: 8px; }
+  #barra { right: 8px; flex-wrap: wrap; left: 8px; top: calc(var(--alto-cab, 71px) + 8px); }
   #barra .titulo { display: none; }
   #barra input { width: 100%; flex: 1 1 100%; }
   #barra select { max-width: 45vw; }
@@ -37,3 +37,18 @@ html, body { margin: 0; height: 100%; background: #f3f3f1; font-family: "Segoe U
 #tarjeta { position: fixed; display: none; pointer-events: none; background: #fff; border: 1px solid #aaa; border-radius: 10px; padding: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.2); z-index: 25; text-align: center; font-size: 13px; }
 #tarjeta img { width: 180px; height: 180px; object-fit: contain; display: block; }
 #aviso { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(0,0,0,0.75); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; display: none; z-index: 40; }
+
+/* la hoja del mural es siempre clara: sus cajas flotantes tambien, en cualquier tema */
+body { margin: 0; padding: 0; min-height: 0; overflow: hidden; }
+#popup, #tarjeta, #barra button, #barra input, #barra select { color: #1d1d1d; }
+#popup h2, #popup h3 { color: #1d1d1d; font-family: inherit; }
+#barra button, #barra input, #barra select { background: #fff; min-height: 0; }
+.top-nav .enlace[aria-current="page"] { color: var(--gold); }
+
+/* style.css limita las imagenes al ancho de su caja: las teselas viven en capas sin ancho */
+.tesela { max-width: none; }
+
+/* botones de la barra: se ajustan a su texto y nunca se encogen */
+#barra button { flex: 0 0 auto; width: auto; padding: 0 12px; white-space: nowrap; line-height: 1; box-sizing: border-box; }
+#barra .titulo { white-space: nowrap; }
+@media (max-width: 820px) { #barra { flex-wrap: wrap; max-width: calc(100vw - 24px); box-sizing: border-box; } }
