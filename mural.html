@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutas del metabolismo humano: mural</title>
+<link rel="icon" href="assets/favicon-32.png">
+<link rel="stylesheet" href="css/mural.css">
+</head>
+<body>
+<div id="barra">
+  <span class="titulo">Mural de rutas</span>
+  <button type="button" id="btn-menos" title="Alejar (-)">&minus;</button>
+  <button type="button" id="btn-mas" title="Acercar (+)">+</button>
+  <button type="button" id="btn-reset" title="Ver todo">Todo</button>
+  <button type="button" id="btn-pant" title="Pantalla completa">&#x26F6;</button>
+  <select id="paneles" aria-label="Ir a un panel del mural" title="Ir a un panel"><option value="">Ir a panel…</option></select>
+  <input type="search" id="buscar" list="sugerencias" placeholder="Buscar metabolito, enzima o ruta" autocomplete="off">
+  <datalist id="sugerencias"></datalist>
+</div>
+<div id="viewport" aria-label="Mural de rutas metabólicas">
+  <div id="world">
+    <div id="hl"></div>
+  </div>
+</div>
+<div id="popup" role="dialog" aria-live="polite"><button type="button" class="cerrar" aria-label="Cerrar">&times;</button><div id="popup-cuerpo"></div></div>
+<div id="tarjeta"><img alt="" id="tarjeta-img"><div id="tarjeta-txt"></div></div>
+<div id="aviso"></div>
+<script type="module" src="js/mural.js"></script>
+</body>
+</html>

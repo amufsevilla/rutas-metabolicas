@@ -1706,6 +1706,7 @@ html.panel-abierto { overflow: hidden; }
   .barra-ruta > .btn-estudio { font-size: 0.9rem; padding-left: 10px; padding-right: 10px; min-width: 0; }
   .aviso-compuestos { margin: 0 0 8px; padding: 6px 10px; }
   .nodo .paso-eje { padding: 0; }
+  .nodo .grupo { flex-wrap: wrap; }
   /* Con estructura: nombre a la derecha de la imagen. Fichas de texto: como antes (columna). */
   .nodo .mol-btn:has(.mol-caja img) { flex-direction: row; align-items: center; gap: 8px; text-align: left; }
   .nodo .mol-btn:has(.mol-caja img) .mol-nombre { text-align: left; min-width: 0; flex: 1 1 0; }

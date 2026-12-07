@@ -60,6 +60,24 @@ NLM/NCBI policy treats most PubChem content as public domain; attribute PubChem 
 | urobilinogeno | urobilinogen | 26818 | urobilinogeno.png |
 | xmp | xanthosine 5-monophosphate | 73323 | xmp.png |
 
+## PubChem: assets/mol additions (<cid>.png, listed in quimica.json)
+
+Same source and treatment as above (PubChem PUG REST, `image_size=large`, cropped, 10 px white margin, longest side at most 305 px). Each CID was matched by name and its PubChem molecular formula checked before use.
+
+| CID | PubChem title | formula | quimica.json key |
+|---|---|---|---|
+| 94715 | D-Glucuronic Acid | C6H10O7 | acido glucuronico |
+| 6132 | Cytidine Diphosphate | C9H15N3O11P2 | cdp |
+| 188966 | dADP | C10H15N5O9P2 | dadp |
+| 135398595 | 2'-Deoxyguanosine-5'-Diphosphate | C10H15N5O10P2 | dgdp |
+| 150855 | dCDP | C9H15N3O10P2 | dcdp |
+| 166596686 | Cyanocobalamin | C63H88CoN14O14P | vitamina b12 |
+| 5281915 | Coenzyme Q10 (depiction of ubiquinone) | C59H90O4 | ubiquinona |
+| 135450591 | 10-Formyltetrahydrofolate | C20H23N7O7 | n10-formiltetrahidrofolato |
+| 135398652 | 5,10-Methylenetetrahydrofolate | C20H23N7O6 | n5,n10-metilentetrahidrofolato |
+
+Keys 'piridoxal fosfato' (CID 1051) and 'fosfato inorganico' (CID 1061) were added to quimica.json as aliases of images that already existed.
+
 ## Schematics (original, project-made)
 
 SVG icons drawn for this project (generic classes and macromolecules, no specific structure). License CC0-1.0. Not chemically exact; generic depictions only.

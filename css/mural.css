@@ -1,0 +1,39 @@
+/* Visor del mural: solo mueve imagenes de teselas con transform. */
+html, body { margin: 0; height: 100%; background: #f3f3f1; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1d1d1d; overflow: hidden; }
+#viewport { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #fff; }
+#viewport.arrastrando { cursor: grabbing; }
+#viewport.sobre-zona { cursor: pointer; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.capa { position: absolute; left: 0; top: 0; pointer-events: none; }
+.teselа, .tesela { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+#hl { position: absolute; display: none; border: 3px solid #2d6fd6; background: rgba(45, 111, 214, 0.10); border-radius: 6px; pointer-events: none; }
+
+#barra { position: fixed; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,0.95); border: 1px solid #cfcfcf; border-radius: 10px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); z-index: 20; }
+#barra button { font: inherit; font-size: 15px; min-width: 34px; height: 32px; border: 1px solid #bdbdbd; background: #fff; border-radius: 8px; cursor: pointer; }
+#barra button:hover { background: #f0f4ff; }
+#barra input { font: inherit; font-size: 14px; width: 260px; height: 32px; border: 1px solid #bdbdbd; border-radius: 8px; padding: 0 10px; }
+#barra .titulo { font-weight: 700; font-size: 14px; margin: 0 8px 0 4px; }
+#barra select { font: inherit; font-size: 14px; height: 32px; max-width: 190px; border: 1px solid #bdbdbd; border-radius: 8px; background: #fff; }
+@media (max-width: 600px) {
+  #barra { right: 8px; flex-wrap: wrap; left: 8px; top: 8px; }
+  #barra .titulo { display: none; }
+  #barra input { width: 100%; flex: 1 1 100%; }
+  #barra select { max-width: 45vw; }
+  #popup { width: calc(100vw - 16px); left: 8px !important; }
+}
+
+#popup { position: fixed; display: none; width: 440px; max-height: 70vh; overflow: auto; background: #fff; border: 1px solid #b9b9b9; border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,0.22); padding: 14px 16px; z-index: 30; font-size: 14px; line-height: 1.45; }
+#popup h2 { font-size: 18px; margin: 0 28px 6px 0; }
+#popup h3 { font-size: 14px; margin: 12px 0 4px; color: #444; text-transform: uppercase; letter-spacing: .03em; }
+#popup .cerrar { position: absolute; right: 10px; top: 8px; border: none; background: none; font-size: 22px; cursor: pointer; color: #555; }
+#popup ol, #popup ul { margin: 4px 0 4px 18px; padding: 0; }
+#popup a { color: #1f5fc4; }
+#popup img.estructura { display: block; width: 240px; height: 240px; object-fit: contain; margin: 6px auto; background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; }
+#popup .meta { color: #555; font-size: 13px; }
+#popup .acciones { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+#popup .acciones a { border: 1px solid #1f5fc4; border-radius: 8px; padding: 4px 8px; text-decoration: none; }
+#popup .chip { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 8px; border: 1px solid #bbb; border-radius: 10px; background: #fafafa; cursor: pointer; font: inherit; font-size: 13px; }
+
+#tarjeta { position: fixed; display: none; pointer-events: none; background: #fff; border: 1px solid #aaa; border-radius: 10px; padding: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.2); z-index: 25; text-align: center; font-size: 13px; }
+#tarjeta img { width: 180px; height: 180px; object-fit: contain; display: block; }
+#aviso { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(0,0,0,0.75); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; display: none; z-index: 40; }
