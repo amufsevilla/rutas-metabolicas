@@ -258,7 +258,6 @@ export function crearPanel({ model, indice, onCerrarUsuario }) {
         el("summary", { text: "Más sobre este compuesto" }),
         extra.filter(Boolean)));
     }
-    extra.push(el("p", { class: "pc-pie", text: "Todo lo de este panel sale de las rutas y de quimica.json; no hay datos externos salvo las fichas enlazadas." }));
     return frag;
   }
 

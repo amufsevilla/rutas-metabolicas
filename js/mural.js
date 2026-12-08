@@ -247,7 +247,6 @@ function popupCompuesto(z) {
   if (c.en) kids.push(el('div', { class: 'meta', text: 'Nombre en inglés: ' + c.en }));
   if (c.cid) kids.push(el('div', { class: 'meta' }, 'PubChem CID ', enlace(String(c.cid), 'https://pubchem.ncbi.nlm.nih.gov/compound/' + c.cid)));
   if (c.imagen) kids.push(el('img', { class: 'estructura', src: c.imagen, alt: 'Estructura de ' + z.nombre }));
-  else kids.push(el('p', { class: 'meta', text: 'Sin imagen de estructura en assets/quimica.json.' }));
   kids.push(bloque('Rutas en el mural', el('div', null, (c.rutas || []).map(chipRuta))));
   kids.push(el('div', { class: 'acciones' }, enlace('Abrir compuesto en la app', 'index.html#compuesto=' + encodeURIComponent(key))));
   return kids;
