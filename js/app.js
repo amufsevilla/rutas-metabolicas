@@ -60,6 +60,11 @@ function resaltaPaso(n) {
 }
 
 function renderBase(hash, route) {
+  // La seccion abierta se marca en la barra de navegacion.
+  for (const a of document.querySelectorAll(".top-nav .enlace")) {
+    if (a.getAttribute("href") === `#${route.vista}`) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
   let view;
   if (route.vista === "repaso") {
     view = renderRepaso(model);

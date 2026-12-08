@@ -194,6 +194,8 @@ h1:focus { outline: none; }
   text-underline-offset: 4px;
 }
 
+.top-nav .enlace[aria-current="page"] { color: var(--gold); }
+
 .btn-icono {
   width: 48px;
   height: 48px;
