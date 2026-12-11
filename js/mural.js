@@ -140,6 +140,16 @@ function ajustarTodo() {
   aplicarVista();
 }
 
+// al entrar se ve la celula (las rutas conectadas); las ampliaciones quedan a un zoom de distancia
+function abrirEnCelula() {
+  const vw = vp.clientWidth, vh = vp.clientHeight;
+  const arriba = $('barra').offsetHeight + 16;
+  view.k = Math.max(fitK, Math.min((vw - 16) / 12000, (vh - arriba - 8) / 7000));
+  view.x = vw / 2 - 6000 * view.k;
+  view.y = arriba + (vh - arriba) / 2 - 3500 * view.k;
+  aplicarVista();
+}
+
 let animacion = 0;
 function volarA(zona, encajar) {
   cancelAnimationFrame(animacion);
@@ -500,6 +510,7 @@ async function iniciar() {
   prepararBusqueda();
   prepararPaneles();
   ajustarTodo();
+  abrirEnCelula();
   window.muralPruebas = { medidas, view, zonaEn: (x, y) => zonaEn(x, y), volarA: (z) => volarA(z), zoomEn, ZONAS };
 }
 
